@@ -64,11 +64,11 @@ demoLogin=async function(){let u=getDemoUser(),e=$('loginEmail').value.trim().to
 renderProfile();updateAccountAction();
 function setCookie(name,value,days){let exp=new Date(Date.now()+days*864e5).toUTCString();document.cookie=name+'='+encodeURIComponent(value)+'; expires='+exp+'; path=/; SameSite=Lax; Secure'}
 function getCookie(name){let item=document.cookie.split('; ').find(x=>x.startsWith(name+'='));return item?decodeURIComponent(item.split('=').slice(1).join('=')):''}
-function setCookieConsent(value){setCookie('boji_cookie_consent',value,180);localStorage.setItem('bojiCookieConsent',value);if(value==='accepted')setCookie('boji_preferences','on',180);else{document.cookie='boji_preferences=; Max-Age=0; path=/; SameSite=Lax; Secure'}$('cookieBanner').classList.remove('show');toast('Cookie preference saved.')}
+function setCookieConsent(value){setCookie('boji_cookie_consent',value,180);sessionStorage.setItem('bojiCookieConsentThisVisit',value);if(value==='accepted')setCookie('boji_preferences','on',180);else{document.cookie='boji_preferences=; Max-Age=0; path=/; SameSite=Lax; Secure'}$('cookieBanner').classList.remove('show');toast('Cookie preference saved.')}
 function showCookieSettings(){if($('preferenceCookies'))$('preferenceCookies').checked=getCookie('boji_preferences')==='on';$('cookieModal').hidden=false}
 function closeCookieSettings(){$('cookieModal').hidden=true}
 function saveCookieSettings(){setCookieConsent($('preferenceCookies').checked?'accepted':'rejected');closeCookieSettings()}
-(function initCookieBanner(){let choice=getCookie('boji_cookie_consent')||localStorage.getItem('bojiCookieConsent');if(!choice)$('cookieBanner').classList.add('show')})();
+(function initCookieBanner(){let choice=sessionStorage.getItem('bojiCookieConsentThisVisit');if(!choice)$('cookieBanner').classList.add('show')})();
 
 // Protect direct links and page reloads into student-only sections.
 if(['cbt','dashboard','bojiit','connect','tutors','community','questions'].includes(current)&&!isSignedIn()){toast('Please sign in to access student examinations and tools.');previousGo('account')}
