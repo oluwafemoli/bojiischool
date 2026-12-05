@@ -36,13 +36,13 @@ async function askBojiit(){
  try{
   if(!BOJIIT_API_URL)throw new Error('BOJIIT service is not configured yet. The secure AI backend must be deployed and its URL added to assets/bojiit-config.js. No API key should be placed in this website code.');
   const history=chat.messages.filter(m=>!m.loading).slice(-12).map(m=>({role:m.role,content:m.text}));
-  const response=await fetch(BOJIIT_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+  const response=await fetch(BOJIIT_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history}),signal:AbortSignal.timeout(90000),cache:'no-store'});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'BOJIIT could not complete the request. Please try again.');
+  if(!response.ok)throw new Error(data.error||('BOJIIT service returned HTTP '+response.status+'. Please try again.'));
   answer.text=data.answer||'I could not generate an answer. Please try again.';
   answer.citations=Array.isArray(data.citations)?data.citations:[];
   delete answer.loading;
- }catch(err){answer.text='I couldn’t reach the BOJIIT AI service. '+(err.message||'Please try again later.');answer.error=true;delete answer.loading;}
+ }catch(err){answer.text=err.name==='TimeoutError'?'BOJIIT is taking longer than expected. Please try again.':'I couldn’t reach the BOJIIT AI service. '+(err.message||'Please try again later.');answer.error=true;delete answer.loading;}
  persistBojiit();renderBojiitChat();
 }
 renderBojiitChat();
