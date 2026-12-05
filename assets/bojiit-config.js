@@ -1,2 +1,2 @@
-// Set this to your deployed Cloudflare Worker URL. Never put API keys in this file.
-window.BOJIIT_API_URL = "";
+// Public endpoint only. Keep OPENAI_API_KEY in Cloudflare Worker secrets, never in this file.
+window.BOJIIT_API_URL = "https://bojiit-api.kickgospel.workers.dev/";
