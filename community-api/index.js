@@ -1,0 +1,132 @@
+const cors = (origin) => ({
+  "Access-Control-Allow-Origin": origin === "https://oluwafemoli.github.io" ? origin : "https://oluwafemoli.github.io",
+  "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type,Authorization",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin"
+});
+const json = (data, status=200, origin="") => new Response(JSON.stringify(data), {status,headers:{...cors(origin),"Content-Type":"application/json","Cache-Control":"no-store"}});
+const now = () => new Date().toISOString();
+const id = () => crypto.randomUUID();
+const hex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const hash = async s => hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
+const clean = (s,n) => String(s??"").trim().slice(0,n);
+async function passwordHash(password,saltHex){
+  const salt=Uint8Array.from(saltHex.match(/.{2}/g).map(x=>parseInt(x,16)));
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:210000,hash:"SHA-256"},key,256));
+}
+async function body(req){try{return await req.json()}catch{return {}}}
+async function auth(req,env){
+  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+  if(!token)return null;
+  const row=await env.DB.prepare("SELECT u.id,u.name,u.email,u.username,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),now()).first();
+  return row||null;
+}
+const categories=["Science","Arts & Humanities","Commercial","Social Sciences","Technology & Computing","Languages","General exam preparation","JAMB","WAEC","NECO"];
+async function issueSession(user,env){
+  const token=hex(crypto.getRandomValues(new Uint8Array(32))),created=now(),expires=new Date(Date.now()+30*864e5).toISOString();
+  await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)").bind(await hash(token),user.id,expires,created).run();
+  return {token,expiresAt:expires,user};
+}
+export default {
+ async fetch(req,env){
+  const origin=req.headers.get("Origin")||"";
+  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});
+  try{
+   if(!env.DB)return json({error:"Community database is not connected. Configure the D1 binding named DB."},503,origin);
+   const url=new URL(req.url),path=url.pathname.replace(/\/+$/,"")||"/";
+   if(path==="/health")return json({ok:true,service:"Bojii School Community API"},200,origin);
+   if(path==="/api/auth/register"&&req.method==="POST"){
+    const b=await body(req),name=clean(b.name,80),email=clean(b.email,180).toLowerCase(),username=clean(b.username,24).toLowerCase(),role=["student","tutor","guest"].includes(b.role)?b.role:"student",password=String(b.password||"");
+    if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[a-z0-9_]{3,24}$/.test(username)||password.length<8)return json({error:"Enter a valid name, email, username and password of at least 8 characters."},400,origin);
+    const salt=hex(crypto.getRandomValues(new Uint8Array(16))),pass=await passwordHash(password,salt),user={id:id(),name,email,username,role};
+    try{await env.DB.prepare("INSERT INTO users(id,name,email,username,role,password_salt,password_hash,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(user.id,name,email,username,role,salt,pass,now()).run();}
+    catch(e){return json({error:"That email or username is already registered."},409,origin)}
+    return json(await issueSession(user,env),201,origin);
+   }
+   if(path==="/api/auth/login"&&req.method==="POST"){
+    const b=await body(req),email=clean(b.email,180).toLowerCase(),password=String(b.password||"");
+    const row=await env.DB.prepare("SELECT id,name,email,username,role,password_salt,password_hash FROM users WHERE email=?").bind(email).first();
+    if(!row||await passwordHash(password,row.password_salt)!==row.password_hash)return json({error:"Email or password is incorrect."},401,origin);
+    const user={id:row.id,name:row.name,email:row.email,username:row.username,role:row.role};
+    return json(await issueSession(user,env),200,origin);
+   }
+   const user=await auth(req,env);
+   if(!user)return json({error:"Please sign in to use the Bojii School community."},401,origin);
+   if(path==="/api/auth/me"&&req.method==="GET")return json({user},200,origin);
+   if(path==="/api/auth/logout"&&req.method==="POST"){
+    const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();return json({ok:true},200,origin);
+   }
+   if(path==="/api/groups"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT g.id,g.title,g.category,g.description,g.created_at,u.name AS creator,COUNT(DISTINCT gm.user_id) AS member_count,MAX(CASE WHEN mine.user_id IS NULL THEN 0 ELSE 1 END) AS is_member FROM study_groups g JOIN users u ON u.id=g.creator_id LEFT JOIN group_members gm ON gm.group_id=g.id LEFT JOIN group_members mine ON mine.group_id=g.id AND mine.user_id=? GROUP BY g.id ORDER BY g.created_at DESC LIMIT 100").bind(user.id).all();
+    return json({groups:rows.results},200,origin);
+   }
+   if(path==="/api/groups"&&req.method==="POST"){
+    const b=await body(req),title=clean(b.title,70),category=clean(b.category,60),description=clean(b.description,300);
+    if(title.length<3||!categories.includes(category))return json({error:"Enter a group name and choose a valid category."},400,origin);
+    const gid=id(),cid=id(),stamp=now();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO study_groups(id,title,category,description,creator_id,created_at) VALUES(?,?,?,?,?,?)").bind(gid,title,category,description,user.id,stamp),
+      env.DB.prepare("INSERT INTO group_members(group_id,user_id,joined_at) VALUES(?,?,?)").bind(gid,user.id,stamp),
+      env.DB.prepare("INSERT INTO conversations(id,kind,title,group_id,created_by,created_at) VALUES(?,'group',?,?,?,?)").bind(cid,title,gid,user.id,stamp),
+      env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id) VALUES(?,?)").bind(cid,user.id)
+    ]);
+    return json({id:gid},201,origin);
+   }
+   let m=path.match(/^\/api\/groups\/([\w-]+)\/(join|leave|messages)$/);
+   if(m){
+    const gid=m[1],action=m[2],g=await env.DB.prepare("SELECT id FROM study_groups WHERE id=?").bind(gid).first();if(!g)return json({error:"Study group not found."},404,origin);
+    if(action==="join"&&req.method==="POST"){await env.DB.prepare("INSERT OR IGNORE INTO group_members(group_id,user_id,joined_at) VALUES(?,?,?)").bind(gid,user.id,now()).run();await env.DB.prepare("INSERT OR IGNORE INTO conversation_members(conversation_id,user_id) SELECT id,? FROM conversations WHERE group_id=?").bind(user.id,gid).run();return json({ok:true},200,origin)}
+    if(action==="leave"&&req.method==="POST"){await env.DB.prepare("DELETE FROM group_members WHERE group_id=? AND user_id=?").bind(gid,user.id).run();await env.DB.prepare("DELETE FROM conversation_members WHERE user_id=? AND conversation_id IN (SELECT id FROM conversations WHERE group_id=?)").bind(user.id,gid).run();return json({ok:true},200,origin)}
+    if(action==="messages"&&req.method==="GET"){
+      const member=await env.DB.prepare("SELECT 1 FROM group_members WHERE group_id=? AND user_id=?").bind(gid,user.id).first();if(!member)return json({error:"Join this study group to read its messages."},403,origin);
+      const rows=await env.DB.prepare("SELECT m.id,m.body,m.created_at,u.name,u.username FROM messages m JOIN users u ON u.id=m.sender_id JOIN conversations c ON c.id=m.conversation_id WHERE c.group_id=? ORDER BY m.created_at DESC LIMIT 100").bind(gid).all();return json({messages:rows.results.reverse()},200,origin)
+    }
+   }
+   if(path==="/api/conversations"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT c.id,c.kind,c.title,c.group_id,COALESCE(g.title,other.name,c.title) AS display_title,(SELECT body FROM messages WHERE conversation_id=c.id ORDER BY created_at DESC LIMIT 1) AS last_message,(SELECT created_at FROM messages WHERE conversation_id=c.id ORDER BY created_at DESC LIMIT 1) AS last_at FROM conversation_members mine JOIN conversations c ON c.id=mine.conversation_id LEFT JOIN study_groups g ON g.id=c.group_id LEFT JOIN conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>? LEFT JOIN users other ON other.id=peer.user_id WHERE mine.user_id=? ORDER BY COALESCE(last_at,c.created_at) DESC LIMIT 100").bind(user.id,user.id).all();return json({conversations:rows.results},200,origin);
+   }
+   if(path==="/api/conversations/direct"&&req.method==="POST"){
+    const b=await body(req),target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(clean(b.username,24)).first();if(!target)return json({error:"Student account not found."},404,origin);if(target.id===user.id)return json({error:"You cannot start a chat with yourself."},400,origin);
+    let existing=await env.DB.prepare("SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=? JOIN conversation_members z ON z.conversation_id=c.id AND z.user_id=? WHERE c.kind='direct' LIMIT 1").bind(user.id,target.id).first();
+    if(existing)return json({id:existing.id},200,origin);
+    const cid=id(),stamp=now();await env.DB.batch([env.DB.prepare("INSERT INTO conversations(id,kind,title,created_by,created_at) VALUES(?,'direct','',?,?)").bind(cid,user.id,stamp),env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id) VALUES(?,?)").bind(cid,user.id),env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id) VALUES(?,?)").bind(cid,target.id)]);
+    return json({id:cid},201,origin);
+   }
+   m=path.match(/^\/api\/conversations\/([\w-]+)\/messages$/);
+   if(m&&(req.method==="GET"||req.method==="POST")){
+    const cid=m[1],member=await env.DB.prepare("SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(cid,user.id).first();if(!member)return json({error:"Conversation not found."},404,origin);
+    if(req.method==="GET"){const rows=await env.DB.prepare("SELECT m.id,m.body,m.created_at,u.name,u.username FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.conversation_id=? ORDER BY m.created_at DESC LIMIT 100").bind(cid).all();return json({messages:rows.results.reverse()},200,origin)}
+    const b=await body(req),text=clean(b.body,2000);if(!text)return json({error:"Message cannot be empty."},400,origin);await env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) VALUES(?,?,?,?,?)").bind(id(),cid,user.id,text,now()).run();return json({ok:true},201,origin);
+   }
+   if(path==="/api/gossip"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT p.id,p.category,p.body,p.created_at,u.name,u.username,(SELECT COUNT(*) FROM gossip_comments c WHERE c.post_id=p.id) AS comments,(SELECT COUNT(*) FROM gossip_reactions r WHERE r.post_id=p.id) AS likes,EXISTS(SELECT 1 FROM gossip_reactions r WHERE r.post_id=p.id AND r.user_id=?) AS liked FROM gossip_posts p JOIN users u ON u.id=p.author_id WHERE p.status='published' ORDER BY p.created_at DESC LIMIT 80").bind(user.id).all();return json({posts:rows.results},200,origin);
+   }
+   if(path==="/api/gossip"&&req.method==="POST"){
+    const b=await body(req),text=clean(b.body,1200),category=clean(b.category,40)||"Campus gist";
+    if(text.length<8)return json({error:"Write at least 8 characters."},400,origin);
+    if(/\b(address|phone number|password|bank details)\b/i.test(text))return json({error:"Do not publish private personal or account information."},400,origin);
+    const pid=id();await env.DB.prepare("INSERT INTO gossip_posts(id,author_id,category,body,status,created_at) VALUES(?,?,?,?,'published',?)").bind(pid,user.id,category,text,now()).run();return json({id:pid},201,origin);
+   }
+   m=path.match(/^\/api\/gossip\/([\w-]+)\/(comments|react|report)$/);
+   if(m){
+    const pid=m[1],action=m[2],post=await env.DB.prepare("SELECT id FROM gossip_posts WHERE id=? AND status='published'").bind(pid).first();if(!post)return json({error:"Post not found."},404,origin);
+    if(action==="comments"&&req.method==="GET"){const rows=await env.DB.prepare("SELECT c.id,c.body,c.created_at,u.name,u.username FROM gossip_comments c JOIN users u ON u.id=c.author_id WHERE c.post_id=? ORDER BY c.created_at ASC LIMIT 100").bind(pid).all();return json({comments:rows.results},200,origin)}
+    if(action==="comments"&&req.method==="POST"){const b=await body(req),text=clean(b.body,800);if(text.length<2)return json({error:"Comment is too short."},400,origin);await env.DB.prepare("INSERT INTO gossip_comments(id,post_id,author_id,body,created_at) VALUES(?,?,?,?,?)").bind(id(),pid,user.id,text,now()).run();return json({ok:true},201,origin)}
+    if(action==="react"&&req.method==="POST"){const old=await env.DB.prepare("SELECT 1 FROM gossip_reactions WHERE post_id=? AND user_id=?").bind(pid,user.id).first();if(old)await env.DB.prepare("DELETE FROM gossip_reactions WHERE post_id=? AND user_id=?").bind(pid,user.id).run();else await env.DB.prepare("INSERT INTO gossip_reactions(post_id,user_id,reaction,created_at) VALUES(?,?,'like',?)").bind(pid,user.id,now()).run();return json({liked:!old},200,origin)}
+    if(action==="report"&&req.method==="POST"){const b=await body(req),reason=clean(b.reason,60)||"Other",details=clean(b.details,400);await env.DB.prepare("INSERT INTO content_reports(id,reporter_id,content_type,content_id,reason,details,created_at) VALUES(?,?,'post',?,?,?,?)").bind(id(),user.id,pid,reason,details,now()).run();return json({ok:true},201,origin)}
+   }
+   if(path==="/api/admin/reports"&&req.method==="GET"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const rows=await env.DB.prepare("SELECT r.*,u.name AS reporter FROM content_reports r JOIN users u ON u.id=r.reporter_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").all();return json({reports:rows.results},200,origin);
+   }
+   if(path.startsWith("/api/admin/gossip/")&&req.method==="DELETE"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const pid=path.split("/").pop();await env.DB.prepare("UPDATE gossip_posts SET status='removed' WHERE id=?").bind(pid).run();return json({ok:true},200,origin);
+   }
+   return json({error:"Route not found."},404,origin);
+  }catch(e){return json({error:"Community service error.",detail:env.ENVIRONMENT==="development"?String(e):undefined},500,origin)}
+ }
+};
