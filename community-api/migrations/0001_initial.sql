@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student','tutor','guest','admin')),
   password_salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
+  profile_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
