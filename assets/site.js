@@ -10,6 +10,7 @@
   {icon:'▶',label:'Learn',href:'video-lessons.html',children:[['▶','Video Lessons','video-lessons.html'],['▧','Study Materials','study-materials.html'],['✦','BOJIIT AI','bojiit.html']]},
   {icon:'☆',label:'Scholarships',href:'scholarships.html'},
   {icon:'♧',label:'Our Team',href:'team.html'},
+  {icon:'ⓘ',label:'About Bojii School',href:'about.html'},
   {icon:'♛',label:'Leaderboard',href:'leaderboard.html'},
   {icon:'♙',label:'Find Friends',href:'connect.html'},
   {icon:'♧',label:'Groups',href:'community.html'},
