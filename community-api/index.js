@@ -74,7 +74,7 @@ export default {
    if(path==="/api/results"&&req.method==="POST"){
     const b=await body(req),examType=clean(b.examType,20).toUpperCase()||"CBT",subject=clean(b.subject,100),score=Number(b.score),total=Number(b.total),clientRef=clean(b.clientRef,300)||id();
     if(!subject||!Number.isInteger(score)||score<0||score>100||!Number.isInteger(total)||total<1||total>300||!["CBT","JAMB","WAEC","NECO"].includes(examType))return json({error:"Invalid exam result."},400,origin);
-    const rid=id();await env.DB.prepare("undefined").bind(rid,user.id,examType,subject,score,total,now(),clientRef).run();return json({ok:true,id:rid},201,origin);
+    const rid=id();await env.DB.prepare("INSERT OR IGNORE INTO exam_results(id,user_id,exam_type,subject,score,total,created_at,client_ref) VALUES(?,?,?,?,?,?,?,?)").bind(rid,user.id,examType,subject,score,total,now(),clientRef).run();return json({ok:true,id:rid},201,origin);
    }
    if(path==="/api/results/mine"&&req.method==="GET"){
     const rows=await env.DB.prepare("SELECT id,exam_type,subject,score,total,created_at FROM exam_results WHERE user_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();return json({results:rows.results},200,origin);
