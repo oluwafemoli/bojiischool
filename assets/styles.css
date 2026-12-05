@@ -268,3 +268,15 @@ body.boji-has-rail .bs-mobile-bottom{display:none}
 .layout.sidebar-collapsed>.side{display:none}
 @media(max-width:900px){.sidebar-toggle-label{display:inline}.layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}.layout.sidebar-collapsed>.side{display:none}}
 @media(max-width:600px){.sidebar-toggle{min-height:38px;padding:7px 10px}.sidebar-toggle-label{font-size:12px}}
+
+/* Hide/show the universal Home, Study, Test, Chat, News and Connect navigation. */
+.boji-rail-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 12px;border:1px solid #e1e7f0;border-radius:10px;background:#fff;color:#172b4d;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.boji-rail-toggle:hover{background:#f3f6fc}
+.boji-rail-toggle span:first-child{font-size:18px;line-height:1}
+body.boji-nav-collapsed .boji-global-rail{display:none!important}
+body.boji-nav-collapsed.boji-has-rail .bs-header,body.boji-nav-collapsed.boji-has-rail .bs-wrap,body.boji-nav-collapsed.boji-has-rail .bs-footer{margin-left:0!important}
+body.boji-nav-collapsed.boji-has-rail .bs-wrap{max-width:1180px;width:auto}
+body.boji-nav-collapsed.boji-has-rail .layout{grid-template-columns:minmax(0,1fr)!important;gap:0}
+body.boji-nav-collapsed.boji-has-rail .layout>.side{display:none!important}
+body.boji-nav-collapsed.boji-has-rail .bs-wrap{padding-bottom:35px}
+@media(max-width:900px){.boji-rail-toggle{min-height:38px;padding:8px 10px;font-size:11px}body.boji-nav-collapsed.boji-has-rail .bs-wrap{padding-bottom:35px}}
