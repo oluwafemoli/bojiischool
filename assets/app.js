@@ -92,6 +92,7 @@ const sharedQuestion=new URLSearchParams(location.search).get('ask');if(sharedQu
  const list=document.getElementById('homeRankList');if(!list)return;
  const categoryLinks=[...document.querySelectorAll('[data-home-category]')];
  const periodSelect=document.getElementById('homeRankPeriod');
+ const periodLinks=[...document.querySelectorAll('[data-home-period]')];
  let category='challenge';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const read=()=>{try{const x=JSON.parse(localStorage.getItem('bojiihistory')||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
@@ -109,7 +110,8 @@ const sharedQuestion=new URLSearchParams(location.search).get('ask');if(sharedQu
   list.innerHTML=rows.slice(0,8).map((x,i)=>'<article class="home-rank-row"><div class="rank-number '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="home-rank-avatar">'+avatar+'</div><div><div class="home-rank-name">'+esc(name)+'</div><div class="home-rank-meta">'+esc(x.examType||'CBT')+' · '+esc(x.subject||'Exam')+' · '+esc(x.date||'Completed')+'</div><div class="home-rank-actions"><a href="leaderboard-challenge.html?category='+encodeURIComponent(category)+'&period='+encodeURIComponent(period)+'">View History</a><a href="student-profile.html">View Profile</a></div></div><div class="home-rank-score">'+(Number(x.score)||0)+'%<small>'+(Number(x.total)||0)+' QUESTIONS</small></div></article>').join('');
  };
  categoryLinks.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();category=a.dataset.homeCategory;categoryLinks.forEach(x=>x.classList.toggle('active',x===a));render()}));
- periodSelect?.addEventListener('change',render);
+ periodSelect?.addEventListener('change',()=>{periodLinks.forEach(a=>a.classList.toggle('active',a.dataset.homePeriod===periodSelect.value));render()});
+ periodLinks.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(periodSelect)periodSelect.value=a.dataset.homePeriod;periodLinks.forEach(x=>x.classList.toggle('active',x===a));render()}));
  window.addEventListener('storage',render);
  render();
 })();
