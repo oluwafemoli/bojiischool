@@ -297,3 +297,16 @@ body.boji-nav-collapsed .boji-rail-toggle-floating{left:14px;top:14px}
 .portal-quicklinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.portal-quicklinks a{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#174da5;text-decoration:none;font-size:12px;font-weight:700}
 .side-group{margin:3px 0}.side-group summary{cursor:pointer;list-style:none;padding:10px 12px;border-radius:10px;color:#253e68;font-weight:800;font-size:13px}.side-group summary::-webkit-details-marker{display:none}.side-group summary span{margin-left:7px}.side-group>a{display:block;margin-left:18px;padding:8px 10px;font-size:12px}
 @media(max-width:700px){.portal-scholar-promo,.portal-agent-promo{align-items:flex-start;flex-direction:column}.portal-scholar-promo>a{max-width:100%;width:100%}.portal-scholar-promo img{max-height:120px}.portal-quicklinks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Original homepage promo artwork and Post-UTME material cards */
+.portal-scholar-promo{display:grid;grid-template-columns:minmax(220px,.9fr) 1.1fr;align-items:center;gap:22px;background:#f1f7ff;border:1px solid #dbe8ff;border-radius:18px;padding:18px}
+.portal-scholar-promo>a{display:block;min-width:0}.portal-scholar-promo>a img{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:13px}
+.portal-agent-promo{display:grid;grid-template-columns:1.1fr minmax(220px,.9fr);align-items:center;gap:20px;background:#f4f7ff;border:1px solid #dbe5fb;border-radius:18px;padding:20px}
+.portal-agent-art{display:block;width:100%;max-height:230px;object-fit:contain;border-radius:13px}
+.portal-material-card{display:flex;flex-direction:column;gap:9px;min-width:0;padding:13px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.portal-material-card .portal-cover{display:grid;place-items:center;min-height:105px;border-radius:10px;background:linear-gradient(135deg,#12377e,#2872df);color:#fff;font:800 25px Manrope;letter-spacing:1px}
+.portal-material-card b{font:800 13px/1.45 Manrope;color:var(--ink)}
+.portal-material-card small{font-size:11px;color:var(--muted)}
+.portal-material-card:hover{border-color:#a9c1f5;transform:translateY(-2px)}
+@media(max-width:650px){.portal-scholar-promo,.portal-agent-promo{grid-template-columns:1fr}.portal-scholar-promo>a img,.portal-agent-art{max-height:180px}}
