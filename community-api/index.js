@@ -177,7 +177,7 @@ export default {
     const rows=await env.DB.prepare("SELECT p.*,u.name AS applicant,u.email AS applicant_email,u.username FROM partner_applications p JOIN users u ON u.id=p.user_id WHERE p.status='pending' ORDER BY p.created_at ASC LIMIT 100").all();
     return json({applications:rows.results},200,origin);
    }
-   m=path.match(/^\\/api\\/admin\\/partner-applications\\/([\\w-]+)$/);
+   m=path.match(/^\/api\/admin\/partner-applications\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
     const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const b=await body(req),status=["approved","rejected"].includes(b.status)?b.status:null;if(!status)return json({error:"Choose approved or rejected."},400,origin);
