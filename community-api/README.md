@@ -33,3 +33,22 @@ The front-end currently calls that Worker URL. If your Cloudflare Workers subdom
 - Configure Cloudflare Turnstile/rate limiting and a clear privacy policy before opening public registration at scale.
 - Existing accounts saved only in local browser storage can be migrated on their next sign-in after this Worker is deployed, provided the old password is available.
 - Other older site features (for example existing CBT history and scholarship bookmarks) still need separate migration from local browser storage to D1. This Worker does not silently sync those legacy records.
+
+## Social and partner features
+
+After the original setup, apply these additional D1 migrations in order:
+
+3. Run the full SQL in `migrations/0003-exam-results.sql` to enable shared CBT results and the verified leaderboard.
+4. Run the full SQL in `migrations/0004-social-partners.sql` to enable student search, follows and partner applications.
+
+The new Connect page uses:
+- `GET /api/students/search?q=...`
+- `GET /api/follows`
+- `POST /api/follows/:username`
+- `DELETE /api/follows/:username`
+
+The Partner Dashboard uses:
+- `GET /api/partners/me`
+- `POST /api/partners/apply`
+
+Apply migration 0004 before using Find Friends or submitting a CBT Centre/Agent application. The Worker code must also be redeployed after updating `index.js`.
