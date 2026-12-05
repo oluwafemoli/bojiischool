@@ -49,6 +49,7 @@ renderBojiitChat();
 const baseGo=go;go=function(p){baseGo(p);if(p==='settings'){if($('themeChoice'))$('themeChoice').value=document.documentElement.dataset.theme||'light';if($('dataSaver'))$('dataSaver').checked=localStorage.getItem('bojiDataSaver')==='1'}if(p==='account')renderProfile()};
 setTheme(localStorage.getItem('bojiTheme')||'light');setDataSaver(localStorage.getItem('bojiDataSaver')==='1');renderProfile();
 
+function askBojiiFromArchive(){const box=$('archiveAskPrompt'),q=box?box.value.trim():'';if(!q)return toast('Paste a question first.');go('bojiit');useBojiitPrompt(q+'\\nPlease solve this exam question carefully, show the steps and explain the correct answer.');}
 function searchArchive(){let exam=$('archiveExam').value,year=$('archiveYear').value,subject=$('archiveSubject').value;$('archiveStatus').textContent=exam+' · '+year+' · '+subject+': this archive filter is ready, but the verified question set for this selection has not yet been imported. Existing practice questions are sample questions, not official past-paper claims.'}
 function previewStudentVideo(){let file=$('videoFile').files[0],title=$('videoTitle').value.trim();if(!file)return toast('Choose a video first.');if(file.size>30*1024*1024)return toast('For this local preview, choose a video under 30 MB.');let holder=$('videoPreview');holder.innerHTML='';let video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=URL.createObjectURL(file);video.style.maxWidth='100%';video.style.maxHeight='300px';let caption=document.createElement('p');caption.textContent=title||file.name;holder.append(caption,video);toast('Local video preview ready. It has not been published.')}
 
@@ -80,3 +81,4 @@ go=function(p){if(p==='settings')p='dashboard';priorDashboardGo(p);if(p==='dashb
 // Open linked feature page from the multi-page site (app.html#cbt, app.html#bojiit, etc.).
 const requestedPage=decodeURIComponent(location.hash.replace(/^#/,'')).toLowerCase();
 if(requestedPage && pages.includes(requestedPage)) go(requestedPage);
+const sharedQuestion=new URLSearchParams(location.search).get('ask');if(sharedQuestion){go('bojiit');useBojiitPrompt(sharedQuestion+'\\nPlease solve this exam question step by step and explain the answer.');history.replaceState(null,'',location.pathname+'#bojiit');}
