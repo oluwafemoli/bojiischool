@@ -23,3 +23,21 @@ setTheme(localStorage.getItem('bojiTheme')||'light');setDataSaver(localStorage.g
 
 function searchArchive(){let exam=$('archiveExam').value,year=$('archiveYear').value,subject=$('archiveSubject').value;$('archiveStatus').textContent=exam+' · '+year+' · '+subject+': this archive filter is ready, but the verified question set for this selection has not yet been imported. Existing practice questions are sample questions, not official past-paper claims.'}
 function previewStudentVideo(){let file=$('videoFile').files[0],title=$('videoTitle').value.trim();if(!file)return toast('Choose a video first.');if(file.size>30*1024*1024)return toast('For this local preview, choose a video under 30 MB.');let holder=$('videoPreview');holder.innerHTML='';let video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=URL.createObjectURL(file);video.style.maxWidth='100%';video.style.maxHeight='300px';let caption=document.createElement('p');caption.textContent=title||file.name;holder.append(caption,video);toast('Local video preview ready. It has not been published.')}
+
+// Demo-only sign-in gate. Production requires server-side authentication and authorization.
+function getDemoUser(){try{return JSON.parse(localStorage.getItem('bojiDemoProfile')||'null')}catch(e){return null}}
+function isSignedIn(){return sessionStorage.getItem('bojiDemoSession')==='active'&&!!getDemoUser()}
+function updateAccountAction(){let b=$('accountAction');if(b)b.textContent=isSignedIn()?'My account':'Sign in / Join free'}
+const previousGo=go;go=function(p){if(['cbt','dashboard','bojiit','connect','tutors','community','questions'].includes(p)&&!isSignedIn()){toast('Please create an account or sign in before accessing student features.');previousGo('account');return}previousGo(p);updateAccountAction()};
+const previousStartCBT=startCBT;startCBT=function(s){if(!isSignedIn()){toast('Sign in is required before starting an examination.');go('account');return}previousStartCBT(s)};
+demoSignup=function(){let n=$('signupName').value.trim(),e=$('signupEmail').value.trim().toLowerCase(),p=$('signupPassword').value;if(!n||!e||p.length<8)return toast('Enter your name, a valid email and a password of at least 8 characters.');localStorage.setItem('bojiDemoProfile',JSON.stringify({name:n,email:e,password:p}));sessionStorage.setItem('bojiDemoSession','active');renderProfile();updateAccountAction();toast('Demo account created. You are signed in.');go('dashboard')};
+demoLogin=function(){let u=getDemoUser(),e=$('loginEmail').value.trim().toLowerCase(),p=$('loginPassword').value;if(!u||u.email!==e||u.password!==p)return toast('Email or password is incorrect, or no account exists on this browser.');sessionStorage.setItem('bojiDemoSession','active');renderProfile();updateAccountAction();toast('Signed in successfully.');go('dashboard')};
+function demoLogout(){sessionStorage.removeItem('bojiDemoSession');updateAccountAction();toast('You have signed out.');go('home')}
+renderProfile();updateAccountAction();
+function setCookie(name,value,days){let exp=new Date(Date.now()+days*864e5).toUTCString();document.cookie=name+'='+encodeURIComponent(value)+'; expires='+exp+'; path=/; SameSite=Lax; Secure'}
+function getCookie(name){let item=document.cookie.split('; ').find(x=>x.startsWith(name+'='));return item?decodeURIComponent(item.split('=').slice(1).join('=')):''}
+function setCookieConsent(value){setCookie('boji_cookie_consent',value,180);localStorage.setItem('bojiCookieConsent',value);if(value==='accepted')setCookie('boji_preferences','on',180);else{document.cookie='boji_preferences=; Max-Age=0; path=/; SameSite=Lax; Secure'}$('cookieBanner').classList.remove('show');toast('Cookie preference saved.')}
+function showCookieSettings(){if($('preferenceCookies'))$('preferenceCookies').checked=getCookie('boji_preferences')==='on';$('cookieModal').hidden=false}
+function closeCookieSettings(){$('cookieModal').hidden=true}
+function saveCookieSettings(){setCookieConsent($('preferenceCookies').checked?'accepted':'rejected');closeCookieSettings()}
+(function initCookieBanner(){let choice=getCookie('boji_cookie_consent')||localStorage.getItem('bojiCookieConsent');if(!choice)$('cookieBanner').classList.add('show')})();
