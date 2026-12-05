@@ -66,6 +66,12 @@ export default {
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();return json({ok:true},200,origin);
    }
+   if(path==="/api/questions"&&req.method==="GET"){
+    const exam=clean(url.searchParams.get("exam")||"CBT",20).toUpperCase(),subject=clean(url.searchParams.get("subject"),100);
+    if(!subject)return json({questions:[]},200,origin);
+    const rows=await env.DB.prepare("SELECT id,exam_type,subject,question_text,option_a,option_b,option_c,option_d,correct_option,explanation,source_year FROM exam_questions WHERE is_published=1 AND exam_type=? AND subject=? ORDER BY RANDOM() LIMIT 200").bind(exam,subject).all();
+    return json({questions:rows.results},200,origin);
+   }
    if(path==="/api/students/search"&&req.method==="GET"){
     const q=clean(url.searchParams.get("q"),40);
     if(q.length<2)return json({students:[]},200,origin);
@@ -171,6 +177,28 @@ export default {
     if(action==="comments"&&req.method==="POST"){const b=await body(req),text=clean(b.body,800);if(text.length<2)return json({error:"Comment is too short."},400,origin);await env.DB.prepare("INSERT INTO gossip_comments(id,post_id,author_id,body,created_at) VALUES(?,?,?,?,?)").bind(id(),pid,user.id,text,now()).run();return json({ok:true},201,origin)}
     if(action==="react"&&req.method==="POST"){const old=await env.DB.prepare("SELECT 1 FROM gossip_reactions WHERE post_id=? AND user_id=?").bind(pid,user.id).first();if(old)await env.DB.prepare("DELETE FROM gossip_reactions WHERE post_id=? AND user_id=?").bind(pid,user.id).run();else await env.DB.prepare("INSERT INTO gossip_reactions(post_id,user_id,reaction,created_at) VALUES(?,?,'like',?)").bind(pid,user.id,now()).run();return json({liked:!old},200,origin)}
     if(action==="report"&&req.method==="POST"){const b=await body(req),reason=clean(b.reason,60)||"Other",details=clean(b.details,400);await env.DB.prepare("INSERT INTO content_reports(id,reporter_id,content_type,content_id,reason,details,created_at) VALUES(?,?,'post',?,?,?,?)").bind(id(),user.id,pid,reason,details,now()).run();return json({ok:true},201,origin)}
+   }
+   if(path==="/api/admin/questions"&&req.method==="GET"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const rows=await env.DB.prepare("SELECT q.*,u.name AS author FROM exam_questions q JOIN users u ON u.id=q.created_by ORDER BY q.created_at DESC LIMIT 300").all();
+    return json({questions:rows.results},200,origin);
+   }
+   if(path==="/api/admin/questions"&&req.method==="POST"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const b=await body(req),exam=clean(b.examType,20).toUpperCase(),subject=clean(b.subject,100),question=clean(b.question,2500),options=[clean(b.optionA,500),clean(b.optionB,500),clean(b.optionC,500),clean(b.optionD,500)],correct=Number(b.correctOption),explanation=clean(b.explanation,2500),year=clean(b.sourceYear,10),published=b.published===true;
+    if(!["JAMB","WAEC","NECO","GCE","IELTS","POST-UTME","CBT"].includes(exam)||subject.length<2||question.length<8||options.some(x=>x.length<1)||![0,1,2,3].includes(correct))return json({error:"Enter the exam, subject, question, all four options and correct answer."},400,origin);
+    const qid=id();await env.DB.prepare("INSERT INTO exam_questions(id,exam_type,subject,question_text,option_a,option_b,option_c,option_d,correct_option,explanation,source_year,is_published,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(qid,exam,subject,question,...options,correct,explanation,year,published?1:0,user.id,now()).run();
+    return json({ok:true,id:qid},201,origin);
+   }
+   m=path.match(/^\\/api\\/admin\\/questions\\/([\\w-]+)$/);
+   if(m&&req.method==="PATCH"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const b=await body(req);if(typeof b.published!=="boolean")return json({error:"Choose whether the question should be published."},400,origin);
+    await env.DB.prepare("UPDATE exam_questions SET is_published=?,updated_at=? WHERE id=?").bind(b.published?1:0,now(),m[1]).run();return json({ok:true},200,origin);
+   }
+   if(m&&req.method==="DELETE"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    await env.DB.prepare("DELETE FROM exam_questions WHERE id=?").bind(m[1]).run();return json({ok:true},200,origin);
    }
    if(path==="/api/admin/partner-applications"&&req.method==="GET"){
     const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
