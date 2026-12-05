@@ -66,6 +66,11 @@ export default {
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();return json({ok:true},200,origin);
    }
+   m=path.match(/^\/api\/students\/([a-z0-9_]{3,24})$/i);
+   if(m&&req.method==="GET"){
+    const target=await env.DB.prepare("SELECT id,name,username,role,created_at FROM users WHERE username=? COLLATE NOCASE").bind(m[1]).first();if(!target)return json({error:"Student profile not found."},404,origin);
+    const rows=await env.DB.prepare("SELECT id,exam_type,subject,score,total,created_at FROM exam_results WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(target.id).all();return json({user:target,results:rows.results},200,origin);
+   }
    if(path==="/api/results"&&req.method==="POST"){
     const b=await body(req),examType=clean(b.examType,20).toUpperCase()||"CBT",subject=clean(b.subject,100),score=Number(b.score),total=Number(b.total);
     if(!subject||!Number.isInteger(score)||score<0||score>100||!Number.isInteger(total)||total<1||total>300||!["CBT","JAMB","WAEC","NECO"].includes(examType))return json({error:"Invalid exam result."},400,origin);
