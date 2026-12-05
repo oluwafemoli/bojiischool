@@ -38,10 +38,10 @@ export default {
    const url=new URL(req.url),path=url.pathname.replace(/\/+$/,"")||"/";
    if(path==="/health")return json({ok:true,service:"Bojii School Community API"},200,origin);
    if(path==="/api/auth/register"&&req.method==="POST"){
-    const b=await body(req),name=clean(b.name,80),email=clean(b.email,180).toLowerCase(),username=clean(b.username,24).toLowerCase(),role=["student","tutor","guest"].includes(b.role)?b.role:"student",password=String(b.password||"");
+    const b=await body(req),name=clean(b.name,80),email=clean(b.email,180).toLowerCase(),usernameInput=clean(b.username,24).toLowerCase(),username=usernameInput||("user_"+hex(crypto.getRandomValues(new Uint8Array(4)))),role=["student","tutor","guest"].includes(b.role)?b.role:"student",password=String(b.password||"");
     if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[a-z0-9_]{3,24}$/.test(username)||password.length<8)return json({error:"Enter a valid name, email, username and password of at least 8 characters."},400,origin);
     const salt=hex(crypto.getRandomValues(new Uint8Array(16))),pass=await passwordHash(password,salt),user={id:id(),name,email,username,role};
-    try{await env.DB.prepare("INSERT INTO users(id,name,email,username,role,password_salt,password_hash,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(user.id,name,email,username,role,salt,pass,now()).run();}
+    try{await env.DB.prepare("undefined").bind(user.id,name,email,username,role,salt,pass,JSON.stringify(b.profile||{}),now()).run();}
     catch(e){return json({error:"That email or username is already registered."},409,origin)}
     return json(await issueSession(user,env),201,origin);
    }
