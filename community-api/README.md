@@ -56,3 +56,16 @@ Moderators review applications through:
 - `PATCH /api/admin/partner-applications/:id`
 
 Apply migration 0004 before using Find Friends or submitting a CBT Centre/Agent application. The Worker code must also be redeployed after updating `index.js`.
+
+
+## Question bank management
+
+5. Run `migrations/0005-exam-question-bank.sql` after migrations 0001–0004.
+
+The admin question manager is `/question-bank-admin.html`. It uses `ADMIN_EMAILS` and supports question creation, draft/publish, and deletion. The CBT engine checks the shared published bank first for the selected exam and subject, then uses its small built-in starter set if no shared questions are available.
+
+- `GET /api/questions?exam=JAMB&subject=Physics`
+- `GET /api/admin/questions`
+- `POST /api/admin/questions`
+- `PATCH /api/admin/questions/:id`
+- `DELETE /api/admin/questions/:id`
