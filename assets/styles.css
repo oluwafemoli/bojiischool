@@ -123,3 +123,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .bs-mobile-bottom{display:none}
 @media(max-width:900px){.bs-nav{display:none}.bs-menu-toggle{display:block}.bs-header-inner{padding:9px 16px}.bs-nav.open{display:flex;position:absolute;left:12px;right:12px;top:72px;background:white;border:1px solid var(--bs-line);border-radius:15px;padding:14px;box-shadow:var(--bs-shadow);flex-direction:column;align-items:stretch;gap:0}.bs-nav.open a{padding:11px}.bs-dash{grid-template-columns:1fr}.bs-dash-side{position:static;display:flex;overflow:auto;gap:5px;padding:9px}.bs-dash-side h3{display:none}.bs-dash-side a{white-space:nowrap}.bs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.bs-wrap{padding:22px 14px 95px}.bs-header-inner{min-height:66px}.bs-brand{font-size:15px}.bs-brand img{width:39px;height:39px}.bs-header-actions .hide-mobile{display:none}.bs-hero{padding:27px 22px;border-radius:21px}.bs-hero h1{font-size:36px}.bs-grid,.bs-grid.two,.bs-auth-choice{grid-template-columns:1fr}.bs-section-title{align-items:flex-start;flex-direction:column}.bs-strip{align-items:flex-start;flex-direction:column}.bs-form-card{padding:21px 17px;margin:16px auto}.bs-form-grid{grid-template-columns:1fr}.bs-field.full{grid-column:auto}.bs-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bs-stat{padding:14px}.bs-stat strong{font-size:24px}.bs-dash-top{align-items:flex-start}.bs-dash-side{border-radius:13px}.bs-dash-side a{font-size:11px;padding:9px}.bs-mobile-bottom{position:fixed;bottom:0;left:0;right:0;z-index:40;background:#fff;border-top:1px solid var(--bs-line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -8px 25px #0b28510c}.bs-mobile-bottom a{font-size:10px;font-weight:800;color:#60708d;text-decoration:none;text-align:center}.bs-mobile-bottom span{display:block;font-size:19px;margin-bottom:3px}.bs-footer{padding-bottom:85px}}
+
+/* Cookie controls stay usable on narrow phone screens */
+@media(max-width:600px){
+ .cookie-banner{left:10px;right:10px;bottom:10px;padding:15px;display:none;align-items:stretch;flex-direction:column;gap:12px}
+ .cookie-banner.show{display:flex}
+ .cookie-actions{display:flex;width:100%;gap:8px}
+ .cookie-actions .btn{flex:1;white-space:normal;padding:10px 8px;font-size:12px}
+ .cookie-modal-card{padding:19px}
+}
