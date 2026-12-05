@@ -128,6 +128,26 @@ export default {
     const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const pid=path.split("/").pop();await env.DB.prepare("UPDATE gossip_posts SET status='removed' WHERE id=?").bind(pid).run();return json({ok:true},200,origin);
    }
+   if(path==="/api/scholarship-submissions"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT s.id,s.title,s.sponsor,s.country,s.deadline,s.url,s.details,s.created_at,u.name AS submitter FROM scholarship_submissions s JOIN users u ON u.id=s.submitter_id WHERE s.status='approved' ORDER BY s.created_at DESC LIMIT 100").all();return json({submissions:rows.results},200,origin);
+   }
+   if(path==="/api/scholarship-submissions"&&req.method==="POST"){
+    const b=await body(req),title=clean(b.title,180),sponsor=clean(b.sponsor,140),country=clean(b.country,80),deadline=clean(b.deadline,20),urlValue=clean(b.url,500),details=clean(b.details,3000);
+    if(title.length<4||sponsor.length<2||country.length<2)return json({error:"Enter the opportunity title, provider and country."},400,origin);
+    if(urlValue&&!/^https:\/\//i.test(urlValue))return json({error:"Use a secure https:// official opportunity URL."},400,origin);
+    await env.DB.prepare("INSERT INTO scholarship_submissions(id,submitter_id,title,sponsor,country,deadline,url,details,status,created_at) VALUES(?,?,?,?,?,?,?,?,'pending',?)").bind(id(),user.id,title,sponsor,country,deadline,urlValue,details,now()).run();
+    return json({ok:true,message:"Your suggestion has been sent to the review queue."},201,origin);
+   }
+   if(path==="/api/admin/scholarship-submissions"&&req.method==="GET"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const rows=await env.DB.prepare("SELECT s.*,u.name AS submitter,u.email AS submitter_email FROM scholarship_submissions s JOIN users u ON u.id=s.submitter_id WHERE s.status='pending' ORDER BY s.created_at ASC LIMIT 100").all();return json({submissions:rows.results},200,origin);
+   }
+   m=path.match(/^\/api\/admin\/scholarship-submissions\/([\w-]+)$/);
+   if(m&&req.method==="PATCH"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const b=await body(req),status=["approved","rejected"].includes(b.status)?b.status:null;if(!status)return json({error:"Choose approved or rejected."},400,origin);
+    await env.DB.prepare("UPDATE scholarship_submissions SET status=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status='pending'").bind(status,now(),user.id,m[1]).run();return json({ok:true},200,origin);
+   }
    return json({error:"Route not found."},404,origin);
   }catch(e){return json({error:"Community service error.",detail:env.ENVIRONMENT==="development"?String(e):undefined},500,origin)}
  }
