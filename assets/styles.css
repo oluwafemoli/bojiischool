@@ -187,3 +187,34 @@ body.boji-has-rail .side a .boji-rail-icon{font-size:25px;line-height:1}
 body.boji-has-rail .side label{grid-column:1/-1}
 @media(max-width:900px){.boji-global-rail{left:0;right:0;top:auto;bottom:0;width:auto;height:76px;max-height:76px;border-radius:16px 16px 0 0;flex-direction:row;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;padding:5px 8px;gap:3px}.boji-global-rail a{min-width:66px;min-height:62px;font-size:9px}.boji-global-rail a .boji-rail-icon{font-size:22px}body.boji-has-rail .bs-header,body.boji-has-rail .bs-wrap,body.boji-has-rail .bs-footer{margin-left:0}body.boji-has-rail .bs-wrap{padding-bottom:92px}body.boji-has-rail .side{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){body.boji-has-rail .side{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Refined monochrome nine-item navigation and white hover menus */
+body.boji-has-rail .boji-global-rail{display:flex;flex-direction:column;gap:5px;background:#fff;border:1px solid #e7e7e7;border-radius:16px;padding:9px 6px;box-shadow:0 8px 28px #0000000b}
+body.boji-has-rail .boji-nav-group{position:relative}
+body.boji-has-rail .boji-nav-trigger{width:100%;min-height:68px;border:0;background:transparent;color:#171717;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 3px;cursor:pointer;font:600 10px 'DM Sans',sans-serif}
+body.boji-has-rail .boji-nav-trigger svg{width:25px;height:25px;stroke:#171717}
+body.boji-has-rail .boji-nav-trigger i{display:none}
+body.boji-has-rail .boji-nav-trigger:hover,body.boji-has-rail .boji-nav-group.is-open>.boji-nav-trigger{background:#f3f3f3;color:#000}
+body.boji-has-rail .boji-nav-submenu{display:none;position:absolute;z-index:180;left:calc(100% + 10px);top:0;min-width:190px;padding:8px;background:#fff;border:1px solid #e5e5e5;border-radius:12px;box-shadow:0 12px 32px #00000018}
+body.boji-has-rail .boji-nav-group:hover>.boji-nav-submenu,body.boji-has-rail .boji-nav-group:focus-within>.boji-nav-submenu,body.boji-has-rail .boji-nav-group.is-open>.boji-nav-submenu{display:block}
+body.boji-has-rail .boji-nav-submenu a{display:block;padding:10px 11px;border-radius:8px;color:#222;font:600 12px 'DM Sans',sans-serif;text-decoration:none;white-space:nowrap}
+body.boji-has-rail .boji-nav-submenu a:hover{background:#f2f2f2;color:#000}
+body.boji-has-rail .boji-app-rail{position:static;left:auto;top:auto;right:auto;bottom:auto;width:auto;height:max-content;max-height:calc(100vh - 120px);overflow:visible;flex:initial}
+body.boji-has-rail .layout{grid-template-columns:88px minmax(0,1fr);gap:18px}
+body.boji-has-rail .side{position:sticky;top:88px;width:auto;padding:8px;background:#fff;border:1px solid #e7e7e7;border-radius:16px}
+body.boji-has-rail .side .boji-global-rail{width:100%;border:0;box-shadow:none;padding:0}
+body.boji-has-rail .side .boji-nav-submenu{left:calc(100% + 12px)}
+body.boji-has-rail .bs-header,body.boji-has-rail .bs-wrap,body.boji-has-rail .bs-footer{margin-left:108px}
+body.boji-has-rail .bs-header-inner,body.boji-has-rail .bs-wrap{max-width:1180px}
+@media(max-width:900px){
+ body.boji-has-rail .boji-global-rail{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:76px;max-height:76px;overflow:visible;flex-direction:row;justify-content:space-around;align-items:stretch;border-radius:15px 15px 0 0;padding:4px 5px;gap:2px;z-index:120}
+ body.boji-has-rail .boji-nav-group{flex:1;min-width:0}
+ body.boji-has-rail .boji-nav-trigger{height:66px;min-height:66px;font-size:9px;gap:3px}
+ body.boji-has-rail .boji-nav-trigger svg{width:22px;height:22px}
+ body.boji-has-rail .boji-nav-submenu{left:50%;top:auto;bottom:calc(100% + 9px);transform:translateX(-50%);min-width:170px}
+ body.boji-has-rail .layout{grid-template-columns:minmax(0,1fr);gap:0}
+ body.boji-has-rail .side{position:static;width:auto;display:block;padding:0;border:0;background:transparent}
+ body.boji-has-rail .side .boji-global-rail{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:76px;max-height:76px;flex-direction:row}
+ body.boji-has-rail .bs-header,body.boji-has-rail .bs-wrap,body.boji-has-rail .bs-footer{margin-left:0}
+ body.boji-has-rail .bs-wrap{padding-bottom:92px}
+}
