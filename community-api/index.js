@@ -190,7 +190,7 @@ export default {
     const qid=id();await env.DB.prepare("INSERT INTO exam_questions(id,exam_type,subject,question_text,option_a,option_b,option_c,option_d,correct_option,explanation,source_year,is_published,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(qid,exam,subject,question,...options,correct,explanation,year,published?1:0,user.id,now()).run();
     return json({ok:true,id:qid},201,origin);
    }
-   m=path.match(/^\\/api\\/admin\\/questions\\/([\\w-]+)$/);
+   m=path.match(/^\/api\/admin\/questions\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
     const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const b=await body(req);if(typeof b.published!=="boolean")return json({error:"Choose whether the question should be published."},400,origin);
