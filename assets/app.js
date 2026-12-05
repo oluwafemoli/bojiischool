@@ -87,31 +87,23 @@ const sharedQuestion=new URLSearchParams(location.search).get('ask');if(sharedQu
 (()=>{const btn=document.getElementById('sidebarToggle');const layout=document.querySelector('.shell .layout');if(!btn||!layout)return;const key='bojiSidebarCollapsed';function setCollapsed(collapsed){layout.classList.toggle('sidebar-collapsed',collapsed);document.body.classList.toggle('boji-nav-collapsed',collapsed);btn.setAttribute('aria-expanded',String(!collapsed));btn.setAttribute('aria-label',collapsed?'Open sidebar':'Close sidebar');const label=btn.querySelector('.sidebar-toggle-label');if(label)label.textContent=collapsed?'Show menu':'Hide menu';btn.title=collapsed?'Show sidebar':'Hide sidebar';}setCollapsed(localStorage.getItem(key)==='1');btn.addEventListener('click',()=>{const collapsed=!layout.classList.contains('sidebar-collapsed');setCollapsed(collapsed);localStorage.setItem(key,collapsed?'1':'0');});})();
 
 
-/* Homepage leaderboard: render only real CBT records saved in this browser. */
+/* Homepage leaderboard: prefer shared D1 records; fall back to this browser until Cloudflare is connected. */
 (()=>{
  const list=document.getElementById('homeRankList');if(!list)return;
- const categoryLinks=[...document.querySelectorAll('[data-home-category]')];
- const periodSelect=document.getElementById('homeRankPeriod');
- const periodLinks=[...document.querySelectorAll('[data-home-period]')];
+ const categoryLinks=[...document.querySelectorAll('[data-home-category]')],periodSelect=document.getElementById('homeRankPeriod'),periodLinks=[...document.querySelectorAll('[data-home-period]')];
  let category='challenge';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const read=()=>{try{const x=JSON.parse(localStorage.getItem('bojiihistory')||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
- const getDate=x=>{const d=x.timestamp?new Date(x.timestamp):new Date(x.date);return Number.isNaN(d.getTime())?null:d};
- const render=()=>{
-  const period=periodSelect?.value||'weekly',now=new Date();
-  const profile=(()=>{try{return JSON.parse(localStorage.getItem('bojiRoleProfile')||'null')}catch(e){return null}})();
-  let rows=read().filter(x=>{const type=String(x.examType||'CBT').toLowerCase();return category==='challenge'||(category==='cbt'?type==='cbt':type===category)});
-  rows=rows.filter(x=>{const d=getDate(x);if(!d)return period==='all';if(period==='daily')return d.toDateString()===now.toDateString();if(period==='weekly'){const start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7));return d>=start&&d<=now}return true});
-  rows.sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
-  document.getElementById('homeRankCaption').textContent=period==='daily'?'Scores recorded today':period==='weekly'?'Scores recorded this week':'All saved exam scores';
-  if(!rows.length){list.innerHTML='<div class="home-rank-empty">No '+(category==='challenge'?'challenge':category.toUpperCase())+' scores have been recorded for this period on this device yet.<br><a href="app.html#cbt">Take a CBT exam to add your score.</a></div>';return}
-  const name=profile?.name||rows[0].studentName||'Student';
-  const avatar=profile?.avatar?'<img src="'+esc(profile.avatar)+'" alt="Student avatar">':esc(String(name).trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'ST');
-  list.innerHTML=rows.slice(0,8).map((x,i)=>'<article class="home-rank-row"><div class="rank-number '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="home-rank-avatar">'+avatar+'</div><div><div class="home-rank-name">'+esc(name)+'</div><div class="home-rank-meta">'+esc(x.examType||'CBT')+' · '+esc(x.subject||'Exam')+' · '+esc(x.date||'Completed')+'</div><div class="home-rank-actions"><a href="leaderboard-challenge.html?category='+encodeURIComponent(category)+'&period='+encodeURIComponent(period)+'">View History</a><a href="student-profile.html">View Profile</a></div></div><div class="home-rank-score">'+(Number(x.score)||0)+'%<small>'+(Number(x.total)||0)+' QUESTIONS</small></div></article>').join('');
+ const local=()=>{try{const x=JSON.parse(localStorage.getItem('bojiihistory')||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
+ const render=async()=>{
+  const period=periodSelect?.value||'weekly';let rows=[],shared=false;
+  try{const r=await fetch('https://bojiischool-community-api.kickgospel.workers.dev/api/leaderboard?category='+encodeURIComponent(category)+'&period='+encodeURIComponent(period));if(r.ok){const d=await r.json();rows=d.results||[];shared=true}}catch(e){}
+  if(!shared){const now=new Date();rows=local().filter(x=>{const t=String(x.examType||'CBT').toLowerCase();return category==='challenge'||(category==='cbt'?t==='cbt':t===category)}).filter(x=>{const d=x.timestamp?new Date(x.timestamp):new Date(x.date);if(Number.isNaN(d.getTime()))return period==='all';if(period==='daily')return d.toDateString()===now.toDateString();if(period==='weekly')return (now-d)<=7*864e5&&d<=now;return true}).sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0))}
+  document.getElementById('homeRankCaption').textContent=(shared?'All Bojii School students · ':'This device only · ')+(period==='daily'?'Today':period==='weekly'?'Last 7 days':'All-time');
+  if(!rows.length){list.innerHTML='<div class="home-rank-empty">No '+(category==='challenge'?'challenge':category.toUpperCase())+' scores are available for this period yet.<br><a href="app.html#cbt">Take a CBT exam to record your score.</a></div>';return}
+  list.innerHTML=rows.slice(0,8).map((x,n)=>{const name=x.name||x.studentName||'Student',type=x.exam_type||x.examType||'CBT',date=x.created_at||x.date||'Completed',profileUrl=x.username?'student-profile.html?username='+encodeURIComponent(x.username):'student-profile.html';return '<article class="home-rank-row"><div class="rank-number '+(n===0?'gold':'')+'">'+(n+1)+'</div><div class="home-rank-avatar">'+esc(String(name).trim().split(/\s+/).slice(0,2).map(y=>y[0]||'').join('').toUpperCase()||'ST')+'</div><div><div class="home-rank-name">'+esc(name)+'</div><div class="home-rank-meta">'+esc(type)+' · '+esc(x.subject||'Exam')+' · '+esc(date)+'</div><div class="home-rank-actions"><a href="leaderboard-challenge.html?category='+encodeURIComponent(category)+'&period='+encodeURIComponent(period)+'">View History</a><a href="'+profileUrl+'">View Profile</a></div></div><div class="home-rank-score">'+(Number(x.score)||0)+'%<small>'+(Number(x.total)||0)+' QUESTIONS</small></div></article>'}).join('');
  };
  categoryLinks.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();category=a.dataset.homeCategory;categoryLinks.forEach(x=>x.classList.toggle('active',x===a));render()}));
  periodSelect?.addEventListener('change',()=>{periodLinks.forEach(a=>a.classList.toggle('active',a.dataset.homePeriod===periodSelect.value));render()});
  periodLinks.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(periodSelect)periodSelect.value=a.dataset.homePeriod;periodLinks.forEach(x=>x.classList.toggle('active',x===a));render()}));
- window.addEventListener('storage',render);
- render();
+ window.addEventListener('storage',render);render();
 })();
