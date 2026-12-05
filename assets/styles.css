@@ -23,3 +23,5 @@
 @media(max-width:600px){.top-actions{width:100%;justify-content:space-between}.top-actions .btn,.icon-btn{font-size:11px;padding:8px}.hero-modern{background:linear-gradient(150deg,#eef5ff,#cfe1ff 70%,#0750d8 70%)}.hero-art{display:none}.hero-modern h1{font-size:38px}.quick-grid{grid-template-columns:repeat(2,1fr)}.feature-band{align-items:flex-start;flex-direction:column}.team-card{grid-template-columns:1fr}.team-photo-fallback{max-width:180px}.setting-row{align-items:flex-start;flex-wrap:wrap}.ai-compose{flex-direction:column}}
 
 .archive-filter{margin:18px 0}.video-upload{margin-bottom:16px}.video-preview{margin-top:14px}.video-preview video{display:block;border-radius:12px;background:#0b1020}.hero-modern .cta{display:inline-block;padding:12px 17px;border-radius:10px;font-weight:800}.hero-modern .btn.outline{padding:11px 16px}
+
+.nums button.review{background:#fff0c2;color:#704b00;outline:1px dashed #c28a12}
