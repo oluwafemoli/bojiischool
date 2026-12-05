@@ -35,7 +35,7 @@ export default {
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});
   try{
    if(!env.DB)return json({error:"Community database is not connected. Configure the D1 binding named DB."},503,origin);
-   const url=new URL(req.url),path=url.pathname.replace(/\/+$/,"")||"/";
+   const url=new URL(req.url),path=url.pathname.replace(/\/+$/,"")||"/";let m;
    if(path==="/health")return json({ok:true,service:"Bojii School Community API"},200,origin);
    if(path==="/api/auth/register"&&req.method==="POST"){
     const b=await body(req),name=clean(b.name,80),email=clean(b.email,180).toLowerCase(),usernameInput=clean(b.username,24).toLowerCase(),username=usernameInput||("user_"+hex(crypto.getRandomValues(new Uint8Array(4)))),role=["student","tutor","guest"].includes(b.role)?b.role:"student",password=String(b.password||"");
@@ -95,7 +95,7 @@ export default {
     ]);
     return json({id:gid},201,origin);
    }
-   let m=path.match(/^\/api\/groups\/([\w-]+)\/(join|leave|messages)$/);
+   m=path.match(/^\/api\/groups\/([\w-]+)\/(join|leave|messages)$/);
    if(m){
     const gid=m[1],action=m[2],g=await env.DB.prepare("SELECT id FROM study_groups WHERE id=?").bind(gid).first();if(!g)return json({error:"Study group not found."},404,origin);
     if(action==="join"&&req.method==="POST"){await env.DB.prepare("INSERT OR IGNORE INTO group_members(group_id,user_id,joined_at) VALUES(?,?,?)").bind(gid,user.id,now()).run();await env.DB.prepare("INSERT OR IGNORE INTO conversation_members(conversation_id,user_id) SELECT id,? FROM conversations WHERE group_id=?").bind(user.id,gid).run();return json({ok:true},200,origin)}
