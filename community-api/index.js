@@ -80,9 +80,11 @@ export default {
     const gid=m[1],action=m[2],g=await env.DB.prepare("SELECT id FROM study_groups WHERE id=?").bind(gid).first();if(!g)return json({error:"Study group not found."},404,origin);
     if(action==="join"&&req.method==="POST"){await env.DB.prepare("INSERT OR IGNORE INTO group_members(group_id,user_id,joined_at) VALUES(?,?,?)").bind(gid,user.id,now()).run();await env.DB.prepare("INSERT OR IGNORE INTO conversation_members(conversation_id,user_id) SELECT id,? FROM conversations WHERE group_id=?").bind(user.id,gid).run();return json({ok:true},200,origin)}
     if(action==="leave"&&req.method==="POST"){await env.DB.prepare("DELETE FROM group_members WHERE group_id=? AND user_id=?").bind(gid,user.id).run();await env.DB.prepare("DELETE FROM conversation_members WHERE user_id=? AND conversation_id IN (SELECT id FROM conversations WHERE group_id=?)").bind(user.id,gid).run();return json({ok:true},200,origin)}
-    if(action==="messages"&&req.method==="GET"){
-      const member=await env.DB.prepare("SELECT 1 FROM group_members WHERE group_id=? AND user_id=?").bind(gid,user.id).first();if(!member)return json({error:"Join this study group to read its messages."},403,origin);
-      const rows=await env.DB.prepare("SELECT m.id,m.body,m.created_at,u.name,u.username FROM messages m JOIN users u ON u.id=m.sender_id JOIN conversations c ON c.id=m.conversation_id WHERE c.group_id=? ORDER BY m.created_at DESC LIMIT 100").bind(gid).all();return json({messages:rows.results.reverse()},200,origin)
+    if(action==="messages"&&(req.method==="GET"||req.method==="POST")){
+      const member=await env.DB.prepare("SELECT 1 FROM group_members WHERE group_id=? AND user_id=?").bind(gid,user.id).first();if(!member)return json({error:"Join this study group to read or send messages."},403,origin);
+      const conversation=await env.DB.prepare("SELECT id FROM conversations WHERE group_id=?").bind(gid).first();if(!conversation)return json({error:"Group chat is not available."},404,origin);
+      if(req.method==="GET"){const rows=await env.DB.prepare("SELECT m.id,m.body,m.created_at,u.name,u.username FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.conversation_id=? ORDER BY m.created_at DESC LIMIT 100").bind(conversation.id).all();return json({messages:rows.results.reverse()},200,origin)}
+      const b=await body(req),text=clean(b.body,2000);if(!text)return json({error:"Message cannot be empty."},400,origin);await env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) VALUES(?,?,?,?,?)").bind(id(),conversation.id,user.id,text,now()).run();return json({ok:true},201,origin)
     }
    }
    if(path==="/api/conversations"&&req.method==="GET"){
