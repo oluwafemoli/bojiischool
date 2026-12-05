@@ -286,3 +286,14 @@ body.boji-nav-collapsed.boji-has-rail .bs-wrap{padding-bottom:35px}
 .boji-rail-toggle-floating{position:fixed;z-index:130;left:14px;top:14px}
 body.boji-nav-collapsed .boji-rail-toggle-floating{left:14px;top:14px}
 @media(max-width:900px){.boji-rail-toggle-floating{top:10px;left:10px}}
+
+/* Homepage additions: student links, scholarships, agents and resource cards */
+.portal-resource-grid .portal-shortcut{display:flex;flex-direction:column;gap:7px;padding:17px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);text-decoration:none;min-height:130px}
+.portal-shortcut>span{font-size:26px}.portal-shortcut b{font-size:14px}.portal-shortcut small{font-size:12px;color:var(--muted)}
+.portal-scholar-promo,.portal-agent-promo{display:flex;align-items:center;gap:24px;padding:22px;border:1px solid var(--line);border-radius:17px;background:#fff}
+.portal-scholar-promo>a{display:block;flex:0 0 34%;max-width:230px}.portal-scholar-promo img{display:block;width:100%;max-height:150px;object-fit:contain;border-radius:12px}
+.portal-scholar-promo h2,.portal-agent-promo h2{margin:7px 0;font:800 22px Manrope;color:var(--ink)}.portal-scholar-promo p,.portal-agent-promo p{color:var(--muted);line-height:1.6;font-size:13px}
+.portal-agent-promo{background:linear-gradient(110deg,#102c68,#155de2);color:#fff;border:0;justify-content:space-between}.portal-agent-promo h2{color:#fff}.portal-agent-promo p{color:#dce8ff}.portal-agent-promo .portal-eyebrow{color:#cfe0ff}.portal-agent-promo .portal-cbt-icon{font-size:58px}
+.portal-quicklinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.portal-quicklinks a{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#174da5;text-decoration:none;font-size:12px;font-weight:700}
+.side-group{margin:3px 0}.side-group summary{cursor:pointer;list-style:none;padding:10px 12px;border-radius:10px;color:#253e68;font-weight:800;font-size:13px}.side-group summary::-webkit-details-marker{display:none}.side-group summary span{margin-left:7px}.side-group>a{display:block;margin-left:18px;padding:8px 10px;font-size:12px}
+@media(max-width:700px){.portal-scholar-promo,.portal-agent-promo{align-items:flex-start;flex-direction:column}.portal-scholar-promo>a{max-width:100%;width:100%}.portal-scholar-promo img{max-height:120px}.portal-quicklinks{grid-template-columns:repeat(2,minmax(0,1fr))}}
