@@ -172,6 +172,18 @@ export default {
     if(action==="react"&&req.method==="POST"){const old=await env.DB.prepare("SELECT 1 FROM gossip_reactions WHERE post_id=? AND user_id=?").bind(pid,user.id).first();if(old)await env.DB.prepare("DELETE FROM gossip_reactions WHERE post_id=? AND user_id=?").bind(pid,user.id).run();else await env.DB.prepare("INSERT INTO gossip_reactions(post_id,user_id,reaction,created_at) VALUES(?,?,'like',?)").bind(pid,user.id,now()).run();return json({liked:!old},200,origin)}
     if(action==="report"&&req.method==="POST"){const b=await body(req),reason=clean(b.reason,60)||"Other",details=clean(b.details,400);await env.DB.prepare("INSERT INTO content_reports(id,reporter_id,content_type,content_id,reason,details,created_at) VALUES(?,?,'post',?,?,?,?)").bind(id(),user.id,pid,reason,details,now()).run();return json({ok:true},201,origin)}
    }
+   if(path==="/api/admin/partner-applications"&&req.method==="GET"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const rows=await env.DB.prepare("SELECT p.*,u.name AS applicant,u.email AS applicant_email,u.username FROM partner_applications p JOIN users u ON u.id=p.user_id WHERE p.status='pending' ORDER BY p.created_at ASC LIMIT 100").all();
+    return json({applications:rows.results},200,origin);
+   }
+   m=path.match(/^\\/api\\/admin\\/partner-applications\\/([\\w-]+)$/);
+   if(m&&req.method==="PATCH"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const b=await body(req),status=["approved","rejected"].includes(b.status)?b.status:null;if(!status)return json({error:"Choose approved or rejected."},400,origin);
+    await env.DB.prepare("UPDATE partner_applications SET status=?,reviewed_at=? WHERE id=? AND status='pending'").bind(status,now(),m[1]).run();
+    return json({ok:true},200,origin);
+   }
    if(path==="/api/admin/reports"&&req.method==="GET"){
     const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const rows=await env.DB.prepare("SELECT r.*,u.name AS reporter FROM content_reports r JOIN users u ON u.id=r.reporter_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").all();return json({reports:rows.results},200,origin);
