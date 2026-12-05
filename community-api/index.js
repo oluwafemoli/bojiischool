@@ -66,6 +66,38 @@ export default {
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();return json({ok:true},200,origin);
    }
+   if(path==="/api/students/search"&&req.method==="GET"){
+    const q=clean(url.searchParams.get("q"),40);
+    if(q.length<2)return json({students:[]},200,origin);
+    const rows=await env.DB.prepare("SELECT id,name,username,role,created_at FROM users WHERE id<>? AND (username LIKE ? OR name LIKE ?) ORDER BY name LIMIT 30").bind(user.id,"%"+q+"%","%"+q+"%").all();
+    return json({students:rows.results},200,origin);
+   }
+   if(path==="/api/follows"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT u.name,u.username,u.role,u.created_at FROM user_follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100").bind(user.id).all();
+    return json({following:rows.results},200,origin);
+   }
+   m=path.match(/^\/api\/follows\/([a-z0-9_]{3,24})$/i);
+   if(m&&(req.method==="POST"||req.method==="DELETE")){
+    const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(m[1]).first();
+    if(!target)return json({error:"Student account not found."},404,origin);
+    if(target.id===user.id)return json({error:"You cannot follow yourself."},400,origin);
+    if(req.method==="POST")await env.DB.prepare("INSERT OR IGNORE INTO user_follows(follower_id,following_id,created_at) VALUES(?,?,?)").bind(user.id,target.id,now()).run();
+    else await env.DB.prepare("DELETE FROM user_follows WHERE follower_id=? AND following_id=?").bind(user.id,target.id).run();
+    return json({following:req.method==="POST"},200,origin);
+   }
+   if(path==="/api/partners/me"&&req.method==="GET"){
+    const row=await env.DB.prepare("SELECT id,organisation,partner_type,location,contact,website,notes,status,created_at FROM partner_applications WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    return json({application:row||null},200,origin);
+   }
+   if(path==="/api/partners/apply"&&req.method==="POST"){
+    const b=await body(req),organisation=clean(b.organisation,140),partnerType=["CBT Centre","Training Partner","Reseller Agent"].includes(b.partnerType)?b.partnerType:"CBT Centre",location=clean(b.location,140),contact=clean(b.contact,40),website=clean(b.website,240),notes=clean(b.notes,1500);
+    if(organisation.length<2||location.length<2||contact.length<7)return json({error:"Enter your organisation, location and contact number."},400,origin);
+    if(website&&!/^https:\/\//i.test(website))return json({error:"Website address must begin with https://"},400,origin);
+    const existing=await env.DB.prepare("SELECT id,status FROM partner_applications WHERE user_id=? AND status IN ('pending','approved') LIMIT 1").bind(user.id).first();
+    if(existing)return json({error:"You already have an application under review or an approved partner account."},409,origin);
+    const pid=id();await env.DB.prepare("INSERT INTO partner_applications(id,user_id,organisation,partner_type,location,contact,website,notes,status,created_at) VALUES(?,?,?,?,?,?,?,?,'pending',?)").bind(pid,user.id,organisation,partnerType,location,contact,website,notes,now()).run();
+    return json({ok:true,id:pid,status:"pending"},201,origin);
+   }
    m=path.match(/^\/api\/students\/([a-z0-9_]{3,24})$/i);
    if(m&&req.method==="GET"){
     const target=await env.DB.prepare("SELECT id,name,username,role,created_at FROM users WHERE username=? COLLATE NOCASE").bind(m[1]).first();if(!target)return json({error:"Student profile not found."},404,origin);
