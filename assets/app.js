@@ -20,11 +20,31 @@ function renderProfile(){let u=JSON.parse(localStorage.getItem('bojiDemoProfile'
 let bojiitChats=JSON.parse(sessionStorage.getItem('bojiitChats')||'[]'),bojiitActiveChat=0;
 function persistBojiit(){sessionStorage.setItem('bojiitChats',JSON.stringify(bojiitChats))}
 function renderBojiitHistory(){let el=$('bojiitHistory');if(!el)return;el.innerHTML='';bojiitChats.forEach((chat,i)=>{let b=document.createElement('button');b.className='bojiit-history-item'+(i===bojiitActiveChat?' active':'');b.textContent=chat.title||'New chat';b.onclick=()=>openBojiitChat(i);el.append(b)})}
-function renderBojiitChat(){let box=$('bojiitMessages'),welcome=$('bojiitWelcome');if(!box)return;let chat=bojiitChats[bojiitActiveChat];box.innerHTML='';welcome.style.display=chat&&chat.messages.length?'none':'flex';if(chat)chat.messages.forEach(m=>{let row=document.createElement('div');row.className='bojiit-message '+(m.role==='user'?'user':'assistant');let avatar=document.createElement('span');avatar.className='bojiit-avatar';avatar.textContent=m.role==='user'?'You':'✦';let content=document.createElement('div');content.className='bojiit-message-content';let who=document.createElement('b');who.textContent=m.role==='user'?'You':'BOJIIT';let p=document.createElement('p');p.textContent=m.text;content.append(who,p);row.append(avatar,content);box.append(row)});box.scrollTop=box.scrollHeight;renderBojiitHistory()}
+function renderBojiitChat(){let box=$('bojiitMessages'),welcome=$('bojiitWelcome');if(!box)return;let chat=bojiitChats[bojiitActiveChat];box.innerHTML='';welcome.style.display=chat&&chat.messages.length?'none':'flex';if(chat)chat.messages.forEach(m=>{let row=document.createElement('div');row.className='bojiit-message '+(m.role==='user'?'user':'assistant');let avatar=document.createElement('span');avatar.className='bojiit-avatar';avatar.textContent=m.role==='user'?'You':'✦';let content=document.createElement('div');content.className='bojiit-message-content';let who=document.createElement('b');who.textContent=m.role==='user'?'You':'BOJIIT';let p=document.createElement('p');p.textContent=m.text;content.append(who,p);if(m.loading){let status=document.createElement('small');status.textContent='Searching and preparing an explanation…';content.append(status)}if(m.citations&&m.citations.length){let src=document.createElement('div');src.className='bojiit-sources';let label=document.createElement('b');label.textContent='Sources';src.append(label);m.citations.forEach(c=>{let a=document.createElement('a');a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=c.title||c.url;src.append(a)});content.append(src)}row.append(avatar,content);box.append(row)});box.scrollTop=box.scrollHeight;renderBojiitHistory()}
 function openBojiitChat(i){bojiitActiveChat=i;renderBojiitChat()}
 function newBojiitChat(){bojiitChats.unshift({title:'New chat',messages:[]});bojiitActiveChat=0;persistBojiit();renderBojiitChat();$('bojiitPrompt').focus()}
 function useBojiitPrompt(t){$('bojiitPrompt').value=t;$('bojiitPrompt').focus()}
-function askBojiit(){let input=$('bojiitPrompt'),q=input.value.trim();if(!q)return;if(!bojiitChats[bojiitActiveChat])bojiitChats.unshift({title:q.slice(0,36),messages:[]});let chat=bojiitChats[bojiitActiveChat];if(!chat.messages.length)chat.title=q.slice(0,36);chat.messages.push({role:'user',text:q});chat.messages.push({role:'assistant',text:'Thanks for your question. The BOJIIT chat interface is working, but its live AI reasoning service has not been connected yet. Once connected, I will be able to explain topics and solve examination questions step by step. For now, this message is saved for this browser session.'});input.value='';persistBojiit();renderBojiitChat()}
+
+const BOJIIT_API_URL=window.BOJIIT_API_URL||'';
+async function askBojiit(){
+ let input=$('bojiitPrompt'),q=input.value.trim();if(!q)return;
+ if(!bojiitChats[bojiitActiveChat])bojiitChats.unshift({title:q.slice(0,36),messages:[]});
+ let chat=bojiitChats[bojiitActiveChat];if(!chat.messages.length)chat.title=q.slice(0,36);
+ chat.messages.push({role:'user',text:q});
+ const answer={role:'assistant',text:'BOJIIT is preparing your answer…',loading:true};chat.messages.push(answer);
+ input.value='';persistBojiit();renderBojiitChat();
+ try{
+  if(!BOJIIT_API_URL)throw new Error('BOJIIT service is not configured yet. The secure AI backend must be deployed and its URL added to assets/bojiit-config.js. No API key should be placed in this website code.');
+  const history=chat.messages.filter(m=>!m.loading).slice(-12).map(m=>({role:m.role,content:m.text}));
+  const response=await fetch(BOJIIT_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'BOJIIT could not complete the request. Please try again.');
+  answer.text=data.answer||'I could not generate an answer. Please try again.';
+  answer.citations=Array.isArray(data.citations)?data.citations:[];
+  delete answer.loading;
+ }catch(err){answer.text='I couldn’t reach the BOJIIT AI service. '+(err.message||'Please try again later.');answer.error=true;delete answer.loading;}
+ persistBojiit();renderBojiitChat();
+}
 renderBojiitChat();
 const baseGo=go;go=function(p){baseGo(p);if(p==='settings'){if($('themeChoice'))$('themeChoice').value=document.documentElement.dataset.theme||'light';if($('dataSaver'))$('dataSaver').checked=localStorage.getItem('bojiDataSaver')==='1'}if(p==='account')renderProfile()};
 setTheme(localStorage.getItem('bojiTheme')||'light');setDataSaver(localStorage.getItem('bojiDataSaver')==='1');renderProfile();
