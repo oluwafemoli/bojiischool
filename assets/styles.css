@@ -135,7 +135,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
 /* Bojii School portal homepage — desktop and mobile */
 #page-home.active{display:block}#page-home .portal-home{width:100%;max-width:1260px;margin:0 auto}
-body:has(#page-home.active) .layout{grid-template-columns:minmax(0,1fr)}body:has(#page-home.active) .side{display:block}body:has(#page-home.active) .shell{max-width:1440px;padding-top:22px}
+body:has(#page-home.active) .layout{grid-template-columns:220px minmax(0,1fr)}body:has(#page-home.active) .side{display:block}body:has(#page-home.active) .shell{max-width:1440px;padding-top:22px}
 .portal-welcome{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:34px 38px;border-radius:16px;background:linear-gradient(112deg,#102c63,#174da5 62%,#236bd0);color:#fff}
 .portal-kicker,.portal-eyebrow{font-size:10px;font-weight:900;letter-spacing:1.4px;color:#6683ae}.portal-kicker{color:#c5dcff}
 .portal-welcome h1{font:800 clamp(30px,4vw,48px)/1.1 Manrope;margin:13px 0;letter-spacing:-1.5px}.portal-welcome h1 strong{color:#ffd66e}.portal-welcome p{font-size:14px;line-height:1.7;color:#e0ebff;max-width:650px;margin:0 0 16px}.portal-actions{display:flex;gap:9px;flex-wrap:wrap}.portal-actions .btn{background:#fff;color:#174da5}.portal-actions .btn.line{background:transparent;color:#fff;border-color:#ffffff77}
