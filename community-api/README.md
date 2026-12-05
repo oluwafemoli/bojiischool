@@ -51,4 +51,8 @@ The Partner Dashboard uses:
 - `GET /api/partners/me`
 - `POST /api/partners/apply`
 
+Moderators review applications through:
+- `GET /api/admin/partner-applications`
+- `PATCH /api/admin/partner-applications/:id`
+
 Apply migration 0004 before using Find Friends or submitting a CBT Centre/Agent application. The Worker code must also be redeployed after updating `index.js`.
