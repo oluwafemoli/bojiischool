@@ -15,6 +15,7 @@
   {icon:'♙',label:'Find Friends',href:'connect.html'},
   {icon:'♧',label:'Groups',href:'community.html'},
   {icon:'▦',label:'Events',href:'events.html'},
+    {icon:'✎',label:'Gists & Gossips',href:'gists-gossips.html'},
   {icon:'▣',label:'Marketplace',href:'marketplace.html'}
  ];
  const aside=document.createElement('aside');aside.id='bojiSharedSidebar';aside.className='boji-shared-sidebar';
