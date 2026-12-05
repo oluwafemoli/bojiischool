@@ -55,7 +55,7 @@ function previewStudentVideo(){let file=$('videoFile').files[0],title=$('videoTi
 
 // Demo-only sign-in gate. Production requires server-side authentication and authorization.
 function getDemoUser(){try{return JSON.parse(localStorage.getItem('bojiDemoProfile')||'null')}catch(e){return null}}
-function isSignedIn(){return sessionStorage.getItem('bojiDemoSession')==='active'&&!!getDemoUser()}
+function isSignedIn(){return !!(localStorage.getItem('bojiAuthToken')||sessionStorage.getItem('bojiAuthToken'))||(sessionStorage.getItem('bojiDemoSession')==='active'&&!!getDemoUser())}
 function updateAccountAction(){let b=$('accountAction');if(b)b.textContent=isSignedIn()?'My account':'Sign in / Join free'}
 const previousGo=go;go=function(p){if(['cbt','dashboard','bojiit','connect','tutors','community','questions'].includes(p)&&!isSignedIn()){toast('Please create an account or sign in before accessing student features.');previousGo('account');return}previousGo(p);updateAccountAction()};
 const previousStartCBT=startCBT;startCBT=function(s){if(!isSignedIn()){toast('Sign in is required before starting an examination.');go('account');return}previousStartCBT(s)};
