@@ -142,6 +142,14 @@ export default {
     const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const rows=await env.DB.prepare("SELECT s.*,u.name AS submitter,u.email AS submitter_email FROM scholarship_submissions s JOIN users u ON u.id=s.submitter_id WHERE s.status='pending' ORDER BY s.created_at ASC LIMIT 100").all();return json({submissions:rows.results},200,origin);
    }
+   m=path.match(/^\/api\/admin\/reports\/([\w-]+)$/);
+   if(m&&req.method==="PATCH"){
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const b=await body(req),status=["reviewing","resolved","dismissed"].includes(b.status)?b.status:null;if(!status)return json({error:"Choose a valid report status."},400,origin);
+    await env.DB.prepare("UPDATE content_reports SET status=? WHERE id=?").bind(status,m[1]).run();
+    await env.DB.prepare("INSERT INTO moderation_actions(id,admin_id,report_id,action,notes,created_at) VALUES(?,?,?,?,?,?)").bind(id(),user.id,m[1],status,clean(b.notes,300),now()).run();
+    return json({ok:true},200,origin);
+   }
    m=path.match(/^\/api\/admin\/scholarship-submissions\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
     const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
