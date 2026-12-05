@@ -82,3 +82,6 @@ go=function(p){if(p==='settings')p='dashboard';priorDashboardGo(p);if(p==='dashb
 const requestedPage=decodeURIComponent(location.hash.replace(/^#/,'')).toLowerCase();
 if(requestedPage && pages.includes(requestedPage)) go(requestedPage);
 const sharedQuestion=new URLSearchParams(location.search).get('ask');if(sharedQuestion){go('bojiit');useBojiitPrompt(sharedQuestion+'\\nPlease solve this exam question step by step and explain the answer.');history.replaceState(null,'',location.pathname+'#bojiit');}
+
+// Persist the learner's sidebar preference across page visits.
+(()=>{const btn=document.getElementById('sidebarToggle');const layout=document.querySelector('.shell .layout');if(!btn||!layout)return;const key='bojiSidebarCollapsed';function setCollapsed(collapsed){layout.classList.toggle('sidebar-collapsed',collapsed);btn.setAttribute('aria-expanded',String(!collapsed));btn.setAttribute('aria-label',collapsed?'Open sidebar':'Close sidebar');const label=btn.querySelector('.sidebar-toggle-label');if(label)label.textContent=collapsed?'Show menu':'Hide menu';btn.title=collapsed?'Show sidebar':'Hide sidebar';}setCollapsed(localStorage.getItem(key)==='1');btn.addEventListener('click',()=>{const collapsed=!layout.classList.contains('sidebar-collapsed');setCollapsed(collapsed);localStorage.setItem(key,collapsed?'1':'0');});})();
