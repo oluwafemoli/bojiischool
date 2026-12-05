@@ -1,0 +1,34 @@
+# Bojii School Community API
+
+This Worker provides shared online accounts, study groups, direct and group messages, Gists & Gossip, reports and scholarship opportunity submissions. Data is stored in Cloudflare D1, not in each visitor's browser.
+
+## Deploy with Cloudflare Dashboard
+
+1. Open Cloudflare Dashboard → **Workers & Pages** → **D1 SQL Database** → **Create database**. Name it `bojiischool-community`.
+2. Open the new database → **Console**. Run the full SQL from `migrations/0001_initial.sql`, then run `migrations/0002_scholarship-submissions.sql`.
+3. Go to **Workers & Pages** → **Create** → **Worker**. Name it exactly `bojiischool-community-api`.
+4. Open the Worker → **Edit code**. Replace the starter code with the full contents of `index.js` in this folder. Save and deploy.
+5. Open **Settings → Bindings → Add → D1 database**. Set the variable name to `DB`, select `bojiischool-community`, and save.
+6. Open **Settings → Variables and Secrets**. Add a secret named `ADMIN_EMAILS` with the administrator email address(es), comma-separated. Save and deploy again.
+7. Test `https://bojiischool-community-api.kickgospel.workers.dev/health`. It should return JSON with `"ok":true`.
+
+The front-end currently calls that Worker URL. If your Cloudflare Workers subdomain is not `kickgospel`, update the `COMMUNITY_API` URL in `assets/site.js` and `community-hub.html` to match your Worker URL.
+
+## Endpoints
+
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+- `GET/POST /api/groups`, `POST /api/groups/:id/join`, `POST /api/groups/:id/leave`, `GET/POST /api/groups/:id/messages`
+- `GET /api/conversations`, `POST /api/conversations/direct`, `GET/POST /api/conversations/:id/messages`
+- `GET/POST /api/gossip`, `GET/POST /api/gossip/:id/comments`, `POST /api/gossip/:id/react`, `POST /api/gossip/:id/report`
+- `POST /api/scholarship-submissions`, `GET /api/scholarship-submissions`
+- Admin: `GET /api/admin/reports`, `PATCH /api/admin/reports/:id`, `DELETE /api/admin/gossip/:id`, `GET /api/admin/scholarship-submissions`, `PATCH /api/admin/scholarship-submissions/:id`
+
+## Security and operations
+
+- Passwords are PBKDF2-SHA256 hashed in the Worker; session tokens are stored as SHA-256 hashes in D1.
+- Authenticated API requests use a Bearer token. Sessions expire after 30 days.
+- Scholarship suggestions enter a pending review queue; only approved entries are returned from the public submissions endpoint.
+- Gists & Gossip posts are visible to signed-in community users and can be reported. Moderators are configured through `ADMIN_EMAILS`.
+- Configure Cloudflare Turnstile/rate limiting and a clear privacy policy before opening public registration at scale.
+- Existing accounts saved only in local browser storage can be migrated on their next sign-in after this Worker is deployed, provided the old password is available.
+- Other older site features (for example existing CBT history and scholarship bookmarks) still need separate migration from local browser storage to D1. This Worker does not silently sync those legacy records.
