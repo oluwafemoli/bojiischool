@@ -1,0 +1,9 @@
+name = "bojiischool-community-api"
+main = "index.js"
+compatibility_date = "2026-12-05"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bojiischool-community"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
