@@ -52,12 +52,27 @@ export default {
     const user={id:row.id,name:row.name,email:row.email,username:row.username,role:row.role};
     return json(await issueSession(user,env),200,origin);
    }
+   if(path==="/api/leaderboard"&&req.method==="GET"){
+    const category=clean(url.searchParams.get("category")||"challenge",20).toLowerCase(),period=clean(url.searchParams.get("period")||"weekly",20).toLowerCase();
+    const typeClause=category==="challenge"?"1=1": "LOWER(r.exam_type)=?";
+    const periodClause=period==="daily"?"date(r.created_at)=date('now')":period==="weekly"?"date(r.created_at)>=date('now','-6 days')":"1=1";
+    const stmt=category==="challenge"?env.DB.prepare("SELECT r.id,u.name,u.username,r.exam_type,r.subject,r.score,r.total,r.created_at FROM exam_results r JOIN users u ON u.id=r.user_id WHERE "+periodClause+" ORDER BY r.score DESC,r.created_at DESC LIMIT 100"):env.DB.prepare("SELECT r.id,u.name,u.username,r.exam_type,r.subject,r.score,r.total,r.created_at FROM exam_results r JOIN users u ON u.id=r.user_id WHERE "+typeClause+" AND "+periodClause+" ORDER BY r.score DESC,r.created_at DESC LIMIT 100").bind(category);
+    const rows=await stmt.all();return json({results:rows.results},200,origin);
+   }
    const user=await auth(req,env);
    if(!user)return json({error:"Please sign in to use the Bojii School community."},401,origin);
    if(path==="/api/auth/me"&&req.method==="GET")return json({user},200,origin);
    if(path==="/api/auth/logout"&&req.method==="POST"){
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();return json({ok:true},200,origin);
+   }
+   if(path==="/api/results"&&req.method==="POST"){
+    const b=await body(req),examType=clean(b.examType,20).toUpperCase()||"CBT",subject=clean(b.subject,100),score=Number(b.score),total=Number(b.total);
+    if(!subject||!Number.isInteger(score)||score<0||score>100||!Number.isInteger(total)||total<1||total>300||!["CBT","JAMB","WAEC","NECO"].includes(examType))return json({error:"Invalid exam result."},400,origin);
+    const rid=id();await env.DB.prepare("INSERT INTO exam_results(id,user_id,exam_type,subject,score,total,created_at) VALUES(?,?,?,?,?,?,?)").bind(rid,user.id,examType,subject,score,total,now()).run();return json({ok:true,id:rid},201,origin);
+   }
+   if(path==="/api/results/mine"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT id,exam_type,subject,score,total,created_at FROM exam_results WHERE user_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();return json({results:rows.results},200,origin);
    }
    if(path==="/api/groups"&&req.method==="GET"){
     const rows=await env.DB.prepare("SELECT g.id,g.title,g.category,g.description,g.created_at,u.name AS creator,COUNT(DISTINCT gm.user_id) AS member_count,MAX(CASE WHEN mine.user_id IS NULL THEN 0 ELSE 1 END) AS is_member FROM study_groups g JOIN users u ON u.id=g.creator_id LEFT JOIN group_members gm ON gm.group_id=g.id LEFT JOIN group_members mine ON mine.group_id=g.id AND mine.user_id=? GROUP BY g.id ORDER BY g.created_at DESC LIMIT 100").bind(user.id).all();
