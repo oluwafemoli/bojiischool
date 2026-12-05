@@ -41,3 +41,6 @@ function showCookieSettings(){if($('preferenceCookies'))$('preferenceCookies').c
 function closeCookieSettings(){$('cookieModal').hidden=true}
 function saveCookieSettings(){setCookieConsent($('preferenceCookies').checked?'accepted':'rejected');closeCookieSettings()}
 (function initCookieBanner(){let choice=getCookie('boji_cookie_consent')||localStorage.getItem('bojiCookieConsent');if(!choice)$('cookieBanner').classList.add('show')})();
+
+// Protect direct links and page reloads into student-only sections.
+if(['cbt','dashboard','bojiit','connect','tutors','community','questions'].includes(current)&&!isSignedIn()){toast('Please sign in to access student examinations and tools.');previousGo('account')}
