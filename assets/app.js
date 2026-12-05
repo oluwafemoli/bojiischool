@@ -52,3 +52,7 @@ function saveCookieSettings(){setCookieConsent($('preferenceCookies').checked?'a
 
 // Protect direct links and page reloads into student-only sections.
 if(['cbt','dashboard','bojiit','connect','tutors','community','questions'].includes(current)&&!isSignedIn()){toast('Please sign in to access student examinations and tools.');previousGo('account')}
+
+// Settings live in the authenticated student dashboard, not the public navigation.
+const priorDashboardGo=go;
+go=function(p){if(p==='settings')p='dashboard';priorDashboardGo(p);if(p==='dashboard'&&$('dataSaver'))$('dataSaver').checked=localStorage.getItem('bojiDataSaver')==='1';};
