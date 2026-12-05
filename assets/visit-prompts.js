@@ -4,7 +4,7 @@ const showPromo=()=>{if(sessionStorage.getItem('bojiPromoShown')){notify();retur
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(showPromo,450),{once:true});else setTimeout(showPromo,450);
 })();
 /* Minimal black-and-white navigation with hover/tap submenus. */
-(()=>{const path=location.pathname.toLowerCase();if(/(?:^|\/)(?:store|marketplace|dashboard-student|dashboard-tutor|vendor-dashboard)\.html$/.test(path))return;
+(()=>{const path=location.pathname.toLowerCase();
 const icons={home:'<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/>',study:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h8"/>',test:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h8"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>',news:'<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',connect:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/><path d="M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/>',shop:'<path d="M3 9h18l-1.5-6h-15L3 9Z"/><path d="M5 9v12h14V9M9 21v-7h6v7"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>'};
 const groups=[
 ['Home','home',[['Home','index.html'],['About Bojii School','team.html']]],
@@ -16,8 +16,7 @@ const groups=[
 ['Shop','shop',[['Student Store','store.html'],['Open a Store','vendor-signup.html']]],
 ['Download','download',[['Study Materials','study-materials.html'],['Past Questions','past-questions.html']]]
 ];
-const app=!!document.querySelector('.layout .side');if(app){document.body.classList.add('boji-has-rail');const side=document.querySelector('.layout .side');side.innerHTML='';side.classList.add('boji-app-rail');}
-if(!app&&!document.body.classList.contains('bs-body'))return;
+document.body.classList.add('boji-has-rail');const app=!!document.querySelector('.layout .side');if(app){const side=document.querySelector('.layout .side');side.innerHTML='';side.classList.add('boji-app-rail');}
 const rail=document.createElement('nav');rail.className='boji-global-rail'+(app?' boji-app-rail':'');rail.setAttribute('aria-label','Main navigation');
 groups.forEach(([label,key,links])=>{const item=document.createElement('div');item.className='boji-nav-group';const btn=document.createElement('button');btn.type='button';btn.className='boji-nav-trigger';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-haspopup','true');btn.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg><span>'+label+'</span><i aria-hidden="true">⌄</i>';const panel=document.createElement('div');panel.className='boji-nav-submenu';panel.setAttribute('aria-label',label+' menu');links.forEach(([name,url])=>{const a=document.createElement('a');a.href=url;a.textContent=name;panel.append(a)});btn.addEventListener('click',e=>{e.stopPropagation();const open=item.classList.toggle('is-open');btn.setAttribute('aria-expanded',String(open));rail.querySelectorAll('.boji-nav-group').forEach(other=>{if(other!==item){other.classList.remove('is-open');other.querySelector('button').setAttribute('aria-expanded','false')}})});item.append(btn,panel);rail.append(item)});
 if(app){document.querySelector('.layout .side').append(rail)}else{document.body.append(rail)}
