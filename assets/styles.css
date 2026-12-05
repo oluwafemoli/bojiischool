@@ -218,3 +218,23 @@ body.boji-has-rail .bs-header-inner,body.boji-has-rail .bs-wrap{max-width:1180px
  body.boji-has-rail .bs-header,body.boji-has-rail .bs-wrap,body.boji-has-rail .bs-footer{margin-left:0}
  body.boji-has-rail .bs-wrap{padding-bottom:92px}
 }
+
+/* Homepage featured marketplace products */
+.home-store-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.home-store-product{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #e4eaf4;border-radius:14px;background:#fff;color:#1e2943;text-decoration:none;box-shadow:0 7px 20px #14234b08;transition:transform .18s ease,box-shadow .18s ease}
+.home-store-product:hover{transform:translateY(-3px);box-shadow:0 12px 28px #14234b15}
+.home-store-product>img,.home-store-product-emoji{width:100%;height:145px;object-fit:cover;background:#edf3ff}
+.home-store-product-emoji{display:grid;place-items:center;font-size:62px;background:linear-gradient(140deg,#edf3ff,#dce8ff)}
+.home-store-product:nth-child(4n+2) .home-store-product-emoji{background:linear-gradient(140deg,#fff4e7,#ffe5c4)}
+.home-store-product:nth-child(4n+3) .home-store-product-emoji{background:linear-gradient(140deg,#e8f8f1,#d1f0e2)}
+.home-store-product:nth-child(4n) .home-store-product-emoji{background:linear-gradient(140deg,#f5edff,#e7d9ff)}
+.home-store-product-body{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:13px;flex:1}
+.home-store-product-body>span{font-size:9px;letter-spacing:.7px;font-weight:900;color:#71809a}
+.home-store-product-body h3{font:800 13px/1.4 Manrope;margin:0;min-height:36px}
+.home-store-product-body strong{font:800 16px Manrope;color:#174da5}
+.home-store-product-body small{margin-top:auto;padding-top:5px;color:#2859d9;font-size:11px;font-weight:800}
+.home-store-cta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:15px;padding:14px 16px;border-radius:12px;background:#eef4ff;color:#1d3c75;font-size:13px;font-weight:700}
+body.boji-has-rail .store-page{width:calc(100% - 130px);max-width:1280px;margin:0 auto 0 116px}
+body.boji-has-rail .bs-mobile-bottom{display:none}
+@media(max-width:900px){.home-store-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body.boji-has-rail .store-page{width:auto;max-width:none;margin:0;padding-bottom:105px}}
+@media(max-width:560px){.home-store-grid{gap:9px}.home-store-product>img,.home-store-product-emoji{height:108px}.home-store-product-emoji{font-size:43px}.home-store-product-body{padding:10px}.home-store-product-body h3{font-size:11px;min-height:43px}.home-store-product-body strong{font-size:14px}.home-store-cta{align-items:flex-start;flex-direction:column}}
