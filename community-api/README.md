@@ -17,6 +17,7 @@ The front-end currently calls that Worker URL. If your Cloudflare Workers subdom
 ## Endpoints
 
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+- `GET /api/leaderboard`, `POST /api/results`, `GET /api/results/mine`, `GET /api/students/:username`
 - `GET/POST /api/groups`, `POST /api/groups/:id/join`, `POST /api/groups/:id/leave`, `GET/POST /api/groups/:id/messages`
 - `GET /api/conversations`, `POST /api/conversations/direct`, `GET/POST /api/conversations/:id/messages`
 - `GET/POST /api/gossip`, `GET/POST /api/gossip/:id/comments`, `POST /api/gossip/:id/react`, `POST /api/gossip/:id/report`
