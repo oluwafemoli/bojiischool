@@ -76,3 +76,7 @@ if(['cbt','dashboard','bojiit','connect','tutors','community','questions'].inclu
 // Settings live in the authenticated student dashboard, not the public navigation.
 const priorDashboardGo=go;
 go=function(p){if(p==='settings')p='dashboard';priorDashboardGo(p);if(p==='dashboard'&&$('dataSaver'))$('dataSaver').checked=localStorage.getItem('bojiDataSaver')==='1';};
+
+// Open linked feature page from the multi-page site (app.html#cbt, app.html#bojiit, etc.).
+const requestedPage=decodeURIComponent(location.hash.replace(/^#/,'')).toLowerCase();
+if(requestedPage && pages.includes(requestedPage)) go(requestedPage);
