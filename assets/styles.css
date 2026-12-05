@@ -280,3 +280,9 @@ body.boji-nav-collapsed.boji-has-rail .layout{grid-template-columns:minmax(0,1fr
 body.boji-nav-collapsed.boji-has-rail .layout>.side{display:none!important}
 body.boji-nav-collapsed.boji-has-rail .bs-wrap{padding-bottom:35px}
 @media(max-width:900px){.boji-rail-toggle{min-height:38px;padding:8px 10px;font-size:11px}body.boji-nav-collapsed.boji-has-rail .bs-wrap{padding-bottom:35px}}
+
+/* Shared navigation toggle placement on every public page. */
+.boji-rail-toggle{font-family:'DM Sans',sans-serif}
+.boji-rail-toggle-floating{position:fixed;z-index:130;left:14px;top:14px}
+body.boji-nav-collapsed .boji-rail-toggle-floating{left:14px;top:14px}
+@media(max-width:900px){.boji-rail-toggle-floating{top:10px;left:10px}}
