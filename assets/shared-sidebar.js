@@ -14,9 +14,11 @@
   {icon:'ⓘ',label:'About Bojii School',href:'about.html'},
   {icon:'♛',label:'Leaderboard',href:'leaderboard.html'},
   {icon:'♙',label:'Find Friends',href:'connect.html'},
-  {icon:'♧',label:'Groups',href:'community.html'},
+  {icon:'♧',label:'Study Groups',href:'community-hub.html#groups'},
+  {icon:'✉',label:'Student Chats',href:'community-hub.html#chats'},
+  {icon:'✎',label:'Gists & Gossip',href:'community-hub.html#gossip'},
   {icon:'▦',label:'Events',href:'events.html'},
-    {icon:'✎',label:'Gists & Gossips',href:'gists-gossips.html'},
+    {icon:'🗞',label:'Education News',href:'education-news.html'},
   {icon:'▣',label:'Marketplace',href:'marketplace.html'}
  ];
  const aside=document.createElement('aside');aside.id='bojiSharedSidebar';aside.className='boji-shared-sidebar';
