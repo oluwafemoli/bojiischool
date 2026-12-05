@@ -25,3 +25,27 @@
 .archive-filter{margin:18px 0}.video-upload{margin-bottom:16px}.video-preview{margin-top:14px}.video-preview video{display:block;border-radius:12px;background:#0b1020}.hero-modern .cta{display:inline-block;padding:12px 17px;border-radius:10px;font-weight:800}.hero-modern .btn.outline{padding:11px 16px}
 
 .nums button.review{background:#fff0c2;color:#704b00;outline:1px dashed #c28a12}
+
+/* Refreshed Bojii School visual system */
+:root{--bg:#f4f7fd;--blue:#075be8;--navy:#09285e;--line:#e3eaf5;--muted:#657590;--ink:#10234c}
+body{background:var(--bg);font-family:'DM Sans',sans-serif}
+.top-redesigned{min-height:78px;padding:10px clamp(16px,4vw,58px);box-shadow:0 5px 22px #08295d0b;border-bottom:1px solid #e8eef8;gap:14px}
+.brand{font-size:20px;color:#0b2b67}.brand-logo{width:52px;height:52px}
+.nav{gap:clamp(9px,1.5vw,22px)}.nav a{font-size:13px;color:#243c68}.nav a.active{color:#075be8}
+.top-actions{display:flex;gap:8px;align-items:center}.top-actions .icon-btn{border:0;background:#f1f5fc;color:#16366f}
+.shell{max-width:1480px;padding:24px clamp(14px,2.2vw,34px) 70px}.layout{grid-template-columns:205px minmax(0,1fr);gap:20px}
+.side{border:0;box-shadow:0 8px 28px #0a2c6509;border-radius:18px;padding:13px;top:95px}
+.side a{padding:11px 12px;border-radius:10px}.side a.active,.side a:hover{background:#eaf1ff;color:#075be8}
+.hero-modern{min-height:420px;border-radius:24px;padding:clamp(28px,4vw,58px);background:linear-gradient(112deg,#f0f6ff 0%,#dceaff 52%,#075be8 52%,#063b9f 100%);box-shadow:0 18px 50px #0b3b8512}
+.hero-modern .eyebrow{display:inline-flex;background:#d7e7ff;color:#124db3;padding:9px 14px;border-radius:30px;letter-spacing:.8px}
+.hero-modern h1{font-size:clamp(40px,5.2vw,72px);line-height:1.03;letter-spacing:-2.8px;margin:20px 0 14px;color:#0b1f4a}
+.hero-modern h1 em{color:#075be8}.hero-modern p{font-size:clamp(15px,1.3vw,19px);line-height:1.65;max-width:590px;color:#233c68}
+.hero-art{width:40%;min-width:280px}.hero-student{width:min(100%,330px);height:340px;border-radius:46% 46% 22px 22px;background:linear-gradient(150deg,#1676ff,#063b9f);position:relative;box-shadow:0 22px 55px #062d8150}
+.student-avatar{width:142px;height:142px;background:linear-gradient(145deg,#ffdbb3,#b46b43);border:8px solid #fff;box-shadow:0 8px 25px #061c4c25}.hero-student b{font-size:27px}.hero-note{font-size:10px;letter-spacing:2px;color:#d9e8ff;font-weight:800}.hero-orbit{position:absolute;right:24px;top:18px;font-size:32px;color:#ffca29}
+.quick-grid{gap:13px;margin:18px 0 30px}.quick-card{min-height:145px;padding:18px;border-radius:17px;box-shadow:0 8px 24px #0b2c650b;transition:transform .2s,border-color .2s}.quick-card:hover{transform:translateY(-4px);border-color:#b8ceff}.quick-card span{width:48px;height:48px;border-radius:14px;background:#e8f0ff;display:grid;place-items:center;color:#075be8}.quick-card b{font-size:15px}.quick-card small{font-size:12px}
+.section-head{margin:34px 0 17px}.section-head h2{font-size:25px;letter-spacing:-.6px}.card{border-radius:17px;box-shadow:0 8px 28px #0a2c6509;padding:20px}.feature-band{border-radius:20px;padding:30px 34px}
+.page{animation:pageIn .22s ease}@keyframes pageIn{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+.cookie-banner{display:none;position:fixed;z-index:100;left:22px;right:22px;bottom:20px;max-width:1040px;margin:auto;padding:18px 20px;background:#fff;color:#17294c;border:1px solid #dce5f2;border-radius:18px;box-shadow:0 18px 60px #061b4230;align-items:center;justify-content:space-between;gap:18px}.cookie-banner.show{display:flex}.cookie-copy{max-width:650px}.cookie-copy b{font:800 16px Manrope}.cookie-copy p{font-size:12px;line-height:1.6;color:#66748d;margin:6px 0 0}.cookie-copy a{color:#075be8;text-decoration:underline}.cookie-actions{display:flex;gap:8px;flex-wrap:wrap}.cookie-modal{position:fixed;inset:0;z-index:110;background:#06152c88;display:grid;place-items:center;padding:18px}.cookie-modal[hidden]{display:none}.cookie-modal-card{background:#fff;color:#17294c;border-radius:18px;padding:24px;max-width:430px;width:100%;box-shadow:0 20px 60px #061b4244}.cookie-modal-card label{display:block;margin:14px 0;font-size:13px}.cookie-modal-card .row{margin-top:20px}
+:root[data-theme="dark"] .cookie-banner,:root[data-theme="dark"] .cookie-modal-card{background:#151f33;color:#e8eefb;border-color:#2a3851}:root[data-theme="dark"] .cookie-copy p{color:#a2b0c7}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.side{position:static}.hero-modern{min-height:350px}.nav{display:none}}
+@media(max-width:650px){.top-redesigned{padding:9px 13px}.brand{font-size:16px}.brand-logo{width:42px;height:42px}.top-actions{width:auto}.top-actions .icon-btn{display:none}.top-actions .btn{font-size:11px;padding:9px}.hero-modern{padding:25px;background:linear-gradient(150deg,#f0f6ff 0%,#dceaff 67%,#075be8 67%)}.hero-modern h1{font-size:42px;letter-spacing:-1.7px}.hero-art{display:none}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-card{min-height:130px;padding:13px}.cookie-banner{left:10px;right:10px;bottom:10px;display:none;align-items:stretch;flex-direction:column;padding:15px}.cookie-banner.show{display:flex}.cookie-actions{display:grid;grid-template-columns:1fr 1fr}.cookie-actions button{font-size:12px;padding:10px}}
