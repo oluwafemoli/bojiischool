@@ -8,7 +8,7 @@ if(signupForm)signupForm.addEventListener('submit',async e=>{
  if(role==='student'&&!/^[a-z0-9_]{3,24}$/.test(username)){alert('Choose a username with 3–24 letters, numbers or underscores.');return}
  const profile={...data};delete profile.password;delete profile.confirmPassword;delete profile.avatar;delete profile.remember;
  const payload={name,email,username,role,password,profile};
- try{const response=await fetch(COMMUNITY_API+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Account registration failed.');saveCommunitySession(result,true);alert('Your Bojii School account has been created. Your account is now stored in the online database.');location.href=role==='tutor'?'dashboard-tutor.html':'dashboard-student.html'}
+ try{const response=await fetch(COMMUNITY_API+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json().catch(()=>({error:'The online account service is not deployed yet. Please finish the Cloudflare setup first.'}));if(!response.ok)throw new Error(result.error||'Account registration failed.');saveCommunitySession(result,true);alert('Your Bojii School account has been created. Your account is now stored in the online database.');location.href=role==='tutor'?'dashboard-tutor.html':'dashboard-student.html'}
  catch(err){alert(err.message==='Failed to fetch'?'The online account database is not connected yet. Please try again after the community server has been deployed.':err.message)}
 });
 const signIn=$('[data-signin-form]');
