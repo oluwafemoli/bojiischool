@@ -181,7 +181,10 @@ STYLE:
       const result = await upstream.json();
       if (!upstream.ok) {
         console.error("BOJIIT Groq error", upstream.status, result.error?.message || "Unknown provider error");
-        if (upstream.status === 429 || /rate.?limit|tokens per minute|too many requests/i.test(result.error?.message || "")) {\n          return json({ error: "BOJIIT is temporarily busy because the free AI service has reached its short-term usage limit. Please wait about 30 seconds, then send your message again. Your account and chat are okay." , code: "AI_RATE_LIMIT" }, 429, origin);\n        }\n        return json({ error: result.error?.message || "The AI provider could not complete this request. Please try again later." }, 502, origin);
+        if (upstream.status === 429 || /rate.?limit|tokens per minute|too many requests/i.test(result.error?.message || "")) {
+          return json({ error: "BOJIIT is temporarily busy because the free AI service has reached its short-term usage limit. Please wait about 30 seconds, then send your message again. Your account and chat are okay." , code: "AI_RATE_LIMIT" }, 429, origin);
+        }
+        return json({ error: result.error?.message || "The AI provider could not complete this request. Please try again later." }, 502, origin);
       }
 
       const answer = extractAnswer(result);
