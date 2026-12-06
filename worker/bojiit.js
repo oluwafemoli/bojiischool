@@ -64,7 +64,11 @@ export default {
       return json({ error: "Bojii School could not verify your account. Please try again." }, 503, origin);
     }
     if (!accountResponse.ok) {
-      return json({ error: "Your Bojii School session has expired. Please sign in again." }, 401, origin);
+      if (accountResponse.status === 401) {
+        return json({ error: "Your Bojii School session token was rejected. Please sign in again to create a fresh session.", code: "SESSION_INVALID" }, 401, origin);
+      }
+      console.error("BOJIIT account verification returned", accountResponse.status);
+      return json({ error: "Bojii School account verification is temporarily unavailable (HTTP " + accountResponse.status + "). Please try again shortly.", code: "AUTH_CHECK_UNAVAILABLE" }, 503, origin);
     }
     if (!env.GROQ_API_KEY) return json({ error: "BOJIIT is not configured. Add the GROQ_API_KEY secret in Cloudflare Worker settings." }, 503, origin);
 
