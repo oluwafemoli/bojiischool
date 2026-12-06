@@ -55,7 +55,7 @@ export default {
     // Verify the same Bojii School session directly against the shared D1 database.
     // This avoids a second Worker HTTP hop, which can fail independently with a 404.
     if (!env.DB) return json({ error: "BOJIIT account verification is not configured. Please contact the site administrator." }, 503, origin);
-    const token = authorization.replace(/^Bearer\\s+/i, "");
+    const token = authorization.replace(/^Bearer\s+/i, "");
     const tokenHashBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
     const tokenHash = [...new Uint8Array(tokenHashBytes)].map(x => x.toString(16).padStart(2, "0")).join("");
     let account;
