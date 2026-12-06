@@ -92,6 +92,10 @@ body{height:100dvh}
 .library-link{display:block;color:#e5e7eb;text-decoration:none;padding:10px 0;border-bottom:1px solid #444;font-size:13px}
 .library-link:hover{color:#a9c0ff}
 @media(max-width:700px){.desktop-toggle{display:none}.sidebar.collapsed{width:280px}.workspace-view{padding:22px 15px}}
+@media(min-width:701px) and (max-width:1024px){.sidebar{width:235px}.thread{padding-left:18px;padding-right:18px}.inner{max-width:760px}}
+@media(max-width:700px){html,body,.app{width:100%;max-width:100%;overflow:hidden}.sidebar{width:min(84vw,300px);height:100dvh;padding:12px 10px}.main{width:100%;min-width:0}.topbar{height:54px;flex-basis:54px;padding:0 11px}.topbar strong{font-size:14px}.thread{padding:15px 12px 22px}.inner{max-width:100%}.welcome{padding:18px 0}.welcome h1{font-size:23px}.welcome p{max-width:300px;line-height:1.5}.composer-wrap{padding:8px 9px calc(10px + env(safe-area-inset-bottom))}.composer{gap:6px;padding:8px;border-radius:15px;flex-wrap:wrap}.composer textarea{min-width:0;flex:1 1 120px;font-size:16px;min-height:34px}.attach-btn{width:32px;height:32px;flex-basis:32px;border-radius:9px}.send{width:32px;height:32px;flex:0 0 32px}.hint{font-size:10px;line-height:1.4;padding:0 5px}.visual-toggle{margin-left:4px}.msg{gap:9px}.avatar{width:27px;height:27px;flex-basis:27px}.msgbody{font-size:13px}.answer-suggestions{gap:5px}.answer-suggestions button{font-size:10px;padding:6px 9px}}
+@supports(padding:max(0px)){.composer-wrap{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+
 
 
 /* ChatGPT-inspired recent chat list */
