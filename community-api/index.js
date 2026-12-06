@@ -186,7 +186,7 @@ export default {
     const rows=await env.DB.prepare("SELECT id,exam_type,subject,score,total,created_at FROM exam_results WHERE user_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all();return json({results:rows.results},200,origin);
    }
    if(path==="/api/groups"&&req.method==="GET"){
-    const rows=await env.DB.prepare("SELECT g.id,g.title,g.category,g.description,g.created_at,u.name AS creator,COUNT(DISTINCT gm.user_id) AS member_count,MAX(CASE WHEN mine.user_id IS NULL THEN 0 ELSE 1 END) AS is_member FROM study_groups g JOIN users u ON u.id=g.creator_id LEFT JOIN group_members gm ON gm.group_id=g.id LEFT JOIN group_members mine ON mine.group_id=g.id AND mine.user_id=? GROUP BY g.id ORDER BY g.created_at DESC LIMIT 100").bind(user.id).all();
+    const rows=await env.DB.prepare("SELECT g.id,g.title,g.category,g.description,g.creator_id,g.created_at,u.name AS creator,COUNT(DISTINCT gm.user_id) AS member_count,MAX(CASE WHEN mine.user_id IS NULL THEN 0 ELSE 1 END) AS is_member FROM study_groups g JOIN users u ON u.id=g.creator_id LEFT JOIN group_members gm ON gm.group_id=g.id LEFT JOIN group_members mine ON mine.group_id=g.id AND mine.user_id=? GROUP BY g.id ORDER BY g.created_at DESC LIMIT 100").bind(user.id).all();
     return json({groups:rows.results},200,origin);
    }
    if(path==="/api/groups"&&req.method==="POST"){
@@ -200,6 +200,20 @@ export default {
       env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id) VALUES(?,?)").bind(cid,user.id)
     ]);
     return json({id:gid},201,origin);
+   }
+   m=path.match(/^\/api\/groups\/([\w-]+)$/);
+   if(m&&req.method==="DELETE"){
+    const gid=m[1],group=await env.DB.prepare("SELECT id,creator_id FROM study_groups WHERE id=?").bind(gid).first();
+    if(!group)return json({error:"Study group not found."},404,origin);
+    if(group.creator_id!==user.id)return json({error:"Only the group creator can permanently delete this group."},403,origin);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE group_id=?)").bind(gid),
+      env.DB.prepare("DELETE FROM conversation_members WHERE conversation_id IN (SELECT id FROM conversations WHERE group_id=?)").bind(gid),
+      env.DB.prepare("DELETE FROM conversations WHERE group_id=?").bind(gid),
+      env.DB.prepare("DELETE FROM group_members WHERE group_id=?").bind(gid),
+      env.DB.prepare("DELETE FROM study_groups WHERE id=?").bind(gid)
+    ]);
+    return json({ok:true,deleted:true},200,origin);
    }
    m=path.match(/^\/api\/groups\/([\w-]+)\/(join|leave|messages)$/);
    if(m){
