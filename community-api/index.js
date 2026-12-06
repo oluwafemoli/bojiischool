@@ -95,7 +95,7 @@ export default {
     const outgoing=await env.DB.prepare("SELECT r.id,r.created_at,u.name,u.username,u.role FROM friend_requests r JOIN users u ON u.id=r.receiver_id WHERE r.sender_id=? AND r.status='pending' ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
     return json({incoming:incoming.results,outgoing:outgoing.results},200,origin);
    }
-   m=path.match(/^\\/api\\/friend-requests\\/([a-z0-9_]{3,24})$/i);
+   m=path.match(/^\/api\/friend-requests\/([a-z0-9_]{3,24})$/i);
    if(m&&req.method==="POST"){
     const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE AND role='student'").bind(m[1]).first();
     if(!target)return json({error:"Student account not found."},404,origin);
@@ -109,7 +109,7 @@ export default {
     const requestId=id();await env.DB.prepare("INSERT INTO friend_requests(id,sender_id,receiver_id,status,created_at) VALUES(?,?,?,'pending',?)").bind(requestId,user.id,target.id,now()).run();
     return json({ok:true,id:requestId,status:"pending"},201,origin);
    }
-   m=path.match(/^\\/api\\/friend-requests\\/([\\w-]+)$/);
+   m=path.match(/^\/api\/friend-requests\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
     const b=await body(req),action=b.action;
     if(!["accept","decline"].includes(action))return json({error:"Choose accept or decline."},400,origin);
@@ -124,7 +124,7 @@ export default {
     }else await env.DB.prepare("UPDATE friend_requests SET status='declined',responded_at=? WHERE id=? AND receiver_id=?").bind(now(),request.id,user.id).run();
     return json({ok:true,status:action==="accept"?"accepted":"declined"},200,origin);
    }
-   m=path.match(/^\\/api\\/friends\\/([a-z0-9_]{3,24})$/i);
+   m=path.match(/^\/api\/friends\/([a-z0-9_]{3,24})$/i);
    if(m&&req.method==="DELETE"){
     const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(m[1]).first();
     if(!target)return json({error:"Student account not found."},404,origin);
