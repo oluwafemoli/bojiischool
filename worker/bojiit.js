@@ -52,23 +52,21 @@ export default {
     if (!/^Bearer\s+\S+$/i.test(authorization)) {
       return json({ error: "Please sign in to your Bojii School account before using BOJIIT." }, 401, origin);
     }
-    let accountResponse;
+    // Verify the same Bojii School session directly against the shared D1 database.
+    // This avoids a second Worker HTTP hop, which can fail independently with a 404.
+    if (!env.DB) return json({ error: "BOJIIT account verification is not configured. Please contact the site administrator." }, 503, origin);
+    const token = authorization.replace(/^Bearer\\s+/i, "");
+    const tokenHashBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const tokenHash = [...new Uint8Array(tokenHashBytes)].map(x => x.toString(16).padStart(2, "0")).join("");
+    let account;
     try {
-      accountResponse = await fetch("https://bojiischool-community-api.kickgospel.workers.dev/api/auth/me", {
-        method: "GET",
-        headers: { "Authorization": authorization, "Origin": "https://oluwafemoli.github.io" },
-        cache: "no-store"
-      });
+      account = await env.DB.prepare("SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(tokenHash, new Date().toISOString()).first();
     } catch (error) {
-      console.error("BOJIIT account verification failed", String(error));
-      return json({ error: "Bojii School could not verify your account. Please try again." }, 503, origin);
+      console.error("BOJIIT D1 account verification failed", String(error));
+      return json({ error: "Bojii School could not verify your account right now. Please try again." }, 503, origin);
     }
-    if (!accountResponse.ok) {
-      if (accountResponse.status === 401) {
-        return json({ error: "Your Bojii School session token was rejected. Please sign in again to create a fresh session.", code: "SESSION_INVALID" }, 401, origin);
-      }
-      console.error("BOJIIT account verification returned", accountResponse.status);
-      return json({ error: "Bojii School account verification is temporarily unavailable (HTTP " + accountResponse.status + "). Please try again shortly.", code: "AUTH_CHECK_UNAVAILABLE" }, 503, origin);
+    if (!account) {
+      return json({ error: "Your Bojii School session has expired or is invalid. Please sign in again.", code: "SESSION_INVALID" }, 401, origin);
     }
     if (!env.GROQ_API_KEY) return json({ error: "BOJIIT is not configured. Add the GROQ_API_KEY secret in Cloudflare Worker settings." }, 503, origin);
 
