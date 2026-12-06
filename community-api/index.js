@@ -316,6 +316,13 @@ export default {
 
    // Separate tutor/admin community, moderation queue, site publishing and performance.
    const adminAllowed=user.role==="admin"||(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim()).includes(user.email.toLowerCase());
+   if(path==="/api/store/listings"&&req.method==="POST"){
+    if(!["student","tutor"].includes(user.role))return json({error:"Sign in as a student or tutor to submit a store listing."},403,origin);
+    const b=await body(req),title=clean(b.title,180),content=clean(b.body,3000),price=Number(b.price);
+    if(title.length<3||content.length<10||!Number.isFinite(price)||price<=0)return json({error:"Enter a product name, description and valid price."},400,origin);
+    const pid=id();await env.DB.prepare("INSERT INTO content_posts(id,post_type,title,body,price,status,author_id,created_at) VALUES(?,'store',?,?,?,'pending',?,?)").bind(pid,title,content,price,user.id,now()).run();
+    return json({ok:true,id:pid,status:"pending"},201,origin);
+   }
    if(path==="/api/content"&&req.method==="GET"){
     const type=clean(url.searchParams.get("type")||"blog",40);
     const rows=await env.DB.prepare("SELECT p.id,p.post_type,p.title,p.body,p.price,p.created_at,u.name AS author FROM content_posts p JOIN users u ON u.id=p.author_id WHERE p.post_type=? AND p.status='published' ORDER BY p.created_at DESC LIMIT 100").bind(type).all();
