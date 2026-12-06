@@ -249,6 +249,6 @@ export default {
     await env.DB.prepare("UPDATE scholarship_submissions SET status=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status='pending'").bind(status,now(),user.id,m[1]).run();return json({ok:true},200,origin);
    }
    return json({error:"Route not found."},404,origin);
-  }catch(e){return json({error:"Community service error.",detail:env.ENVIRONMENT==="development"?String(e):undefined},500,origin)}
+  }catch(e){console.error("Bojii community API failure", {path:new URL(req.url).pathname, message:String(e)});return json({error:"Community service error.",detail:String(e)},500,origin)}
  }
 };
