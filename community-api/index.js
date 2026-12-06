@@ -347,9 +347,10 @@ export default {
    m=path.match(/^\/api\/admin\/content\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
     if(!adminAllowed)return json({error:"Administrator access required."},403,origin);
-    const b=await body(req),status=["published","rejected","removed"].includes(b.status)?b.status:null;
-    if(!status)return json({error:"Choose published, rejected or removed."},400,origin);
-    await env.DB.prepare("UPDATE content_posts SET status=?,reviewed_by=?,reviewed_at=? WHERE id=?").bind(status,user.id,now(),m[1]).run();
+    const b=await body(req),status=b.status===undefined?null:(["published","rejected","removed"].includes(b.status)?b.status:null),title=b.title===undefined?null:clean(b.title,180),content=b.body===undefined?null:clean(b.body,10000),price=b.price===undefined?null:Number(b.price);
+    if(b.status!==undefined&&!status)return json({error:"Choose published, rejected or removed."},400,origin);
+    if((title!==null&&title.length<3)||(content!==null&&content.length<10)||(price!==null&&(!Number.isFinite(price)||price<0)))return json({error:"Invalid content changes."},400,origin);
+    await env.DB.prepare("UPDATE content_posts SET title=COALESCE(?,title),body=COALESCE(?,body),price=COALESCE(?,price),status=COALESCE(?,status),reviewed_by=?,reviewed_at=? WHERE id=?").bind(title,content,price,status,user.id,now(),m[1]).run();
     return json({ok:true},200,origin);
    }
    if(path==="/api/tutor-community/posts"&&req.method==="GET"){
