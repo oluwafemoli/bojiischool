@@ -49,7 +49,7 @@ export default {
     if (request.method !== "POST") return json({ error: "Use POST to send a question." }, 405, origin);
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "This website is not allowed to use BOJIIT." }, 403, origin);
     const authorization = request.headers.get("Authorization") || "";
-    if (!/^Bearer\\s+\\S+$/i.test(authorization)) {
+    if (!/^Bearer\s+\S+$/i.test(authorization)) {
       return json({ error: "Please sign in to your Bojii School account before using BOJIIT." }, 401, origin);
     }
     let accountResponse;
