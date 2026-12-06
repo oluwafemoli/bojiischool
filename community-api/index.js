@@ -49,6 +49,8 @@ export default {
     const b=await body(req),email=clean(b.email,180).toLowerCase(),password=String(b.password||"");
     const row=await env.DB.prepare("SELECT id,name,email,username,role,password_salt,password_hash FROM users WHERE email=? COLLATE NOCASE OR username=? COLLATE NOCASE").bind(email,email).first();
     if(!row||await passwordHash(password,row.password_salt)!==row.password_hash)return json({error:"Email or password is incorrect."},401,origin);
+    const adminEmails=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());
+    if(adminEmails.includes(row.email.toLowerCase())&&row.role!=="admin"){await env.DB.prepare("UPDATE users SET role='admin' WHERE id=?").bind(row.id).run();row.role="admin";}
     const user={id:row.id,name:row.name,email:row.email,username:row.username,role:row.role};
     return json(await issueSession(user,env),200,origin);
    }
