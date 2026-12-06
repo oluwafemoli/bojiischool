@@ -32,17 +32,19 @@ body,.main{background:#212121;color:#ececf1}
 .send{background:#f1f1f1;color:#202123}
 .typing{color:#aaa}
 
-/* Reliable full-height chat layout and dark theme */
-html,body{height:100%;background:#212121!important}
-body{overflow:hidden}
-.app{height:100dvh;min-height:0;overflow:hidden}
-.main{height:100%;min-height:0;overflow:hidden}
-.thread{display:block;flex:1 1 0%;height:0;min-height:0;overflow-y:scroll!important;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}
-.thread>.inner{min-height:100%;display:flex;flex-direction:column}
-.messages{padding-bottom:24px}
-.welcome{flex:1}
-.composer-wrap{flex:0 0 auto}
-@media(max-width:700px){.thread{height:0;min-height:0;overflow-y:scroll!important}}
+/* Stable chat viewport: only the conversation pane scrolls */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#212121!important}
+body{height:100dvh}
+.app{display:flex;width:100%;height:100dvh;min-height:0;overflow:hidden}
+.sidebar{height:100%;min-height:0}
+.main{display:flex;flex:1 1 0%;width:0;height:100%;min-width:0;min-height:0;flex-direction:column;overflow:hidden}
+.topbar{flex:0 0 58px}
+.thread{display:block;position:relative;flex:1 1 0%;width:100%;height:auto;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable;padding-bottom:28px}
+.thread>.inner{display:block;width:100%;min-height:0;margin:0 auto}
+.messages{display:flex;flex-direction:column;gap:27px;min-height:min-content;padding-bottom:28px}
+.welcome{min-height:calc(100% - 48px)}
+.composer-wrap{position:relative;z-index:1;flex:0 0 auto;width:100%}
+@media(max-width:700px){.thread{height:auto;min-height:0;overflow-y:auto!important;padding:18px 14px 28px}.main{width:100%;}.composer-wrap{flex-shrink:0}}
 </style>
 </head>
 <body>
@@ -58,7 +60,7 @@ body{overflow:hidden}
 <script>
 (()=>{const $=id=>document.getElementById(id);const API=window.BOJIIT_API_URL||'';let chats=[];try{const saved=JSON.parse(localStorage.getItem('bojiitChatsStandalone')||'[]');if(Array.isArray(saved))chats=saved.filter(c=>c&&typeof c==='object').map(c=>({title:String(c.title||'New chat'),messages:Array.isArray(c.messages)?c.messages.filter(m=>m&&typeof m==='object'&&['user','assistant'].includes(m.role)).map(m=>({role:m.role,text:String(m.text||''),citations:Array.isArray(m.citations)?m.citations:[]})):[]}))}catch(e){chats=[]}let active=0,busy=false;
 const save=()=>{try{localStorage.setItem('bojiitChatsStandalone',JSON.stringify(chats))}catch(e){console.warn('BOJIIT could not save chat history',e)}};
-function scrollToLatest(){const t=$('thread');if(!t)return;requestAnimationFrame(()=>{t.scrollTop=t.scrollHeight})}
+function scrollToLatest(){const t=$('thread');if(!t)return;const bottom=()=>{t.scrollTop=Math.max(0,t.scrollHeight-t.clientHeight)};requestAnimationFrame(()=>{bottom();requestAnimationFrame(bottom)})}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){if(!Array.isArray(chats))chats=[];if(active<0||active>=chats.length)active=0;const chat=chats[active];$('welcome').style.display=chat&&Array.isArray(chat.messages)&&chat.messages.length?'none':'flex';$('messages').innerHTML='';if(chat)chat.messages.forEach(m=>{const row=document.createElement('article');row.className='msg '+m.role;const av=document.createElement('div');av.className='avatar';av.textContent=m.role==='user'?'You':'✦';const body=document.createElement('div');body.className='msgbody';const who=document.createElement('span');who.className='who';who.textContent=m.role==='user'?'You':'BOJIIT';const p=document.createElement('p');p.textContent=m.text;body.append(who,p);if(m.loading){const t=document.createElement('div');t.className='typing';t.textContent='Thinking and searching for a helpful answer…';body.append(t)}if(m.citations?.length){const src=document.createElement('div');src.className='sources';const b=document.createElement('b');b.textContent='Sources';src.append(b);m.citations.forEach(c=>{if(!c.url)return;const a=document.createElement('a');a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=c.title||new URL(c.url).hostname;src.append(a)});body.append(src)}row.append(av,body);$('messages').append(row)});scrollToLatest();$('history').innerHTML='';chats.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.title||'New chat';b.className=i===active?'active':'';b.onclick=()=>{active=i;render();closeMenu()};$('history').append(b)})}
 function closeMenu(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show')}
