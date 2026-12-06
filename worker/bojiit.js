@@ -30,7 +30,7 @@ function extractCitations(result) {
     for (const part of item.content || []) {
       for (const annotation of part.annotations || []) {
         const c = annotation.url_citation || annotation;
-        if (annotation.type === "url_citation" && c.url && !citations.some(x => x.url === c.url)) {
+        if ((annotation.type === "url_citation" || c.url) && c.url && !citations.some(x => x.url === c.url)) {
           citations.push({ title: c.title || c.url, url: c.url });
         }
       }
@@ -44,11 +44,11 @@ export default {
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     if (request.method === "GET") {
-      return json({ ok: true, service: "BOJIIT AI", configured: Boolean(env.OPENAI_API_KEY), webSearch: true }, 200, origin);
+      return json({ ok: true, service: "BOJIIT AI", provider: "Groq", configured: Boolean(env.GROQ_API_KEY), webSearch: true }, 200, origin);
     }
     if (request.method !== "POST") return json({ error: "Use POST to send a question." }, 405, origin);
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "This website is not allowed to use BOJIIT." }, 403, origin);
-    if (!env.OPENAI_API_KEY) return json({ error: "BOJIIT is not configured. Add the OPENAI_API_KEY secret in Cloudflare Worker settings." }, 503, origin);
+    if (!env.GROQ_API_KEY) return json({ error: "BOJIIT is not configured. Add the GROQ_API_KEY secret in Cloudflare Worker settings." }, 503, origin);
 
     try {
       const body = await request.json();
@@ -71,43 +71,50 @@ TEACHING:
 - Adapt to the exam and subject the student names. If they do not specify, answer generally and ask one useful follow-up only when necessary.
 
 RESEARCH:
-- Use live web search for current facts, official exam requirements, deadlines, recent education news, university information or when the student asks you to research/search online.
-- Prefer official examination bodies, government, universities and reputable educational sources. Cite sources returned by web search.
+- Use the built-in browser search tool for current facts, official exam requirements, deadlines, recent education news, university information or when the student asks you to research/search online.
+- Prefer official examination bodies, government, universities and reputable educational sources. Cite sources returned by browser search.
 - Never invent a source, link, official past-paper question, answer key, year or deadline.
 - Clearly label generated questions as practice questions, not verified official past questions. Say when information cannot be verified.
 
 STYLE:
-- Be encouraging, accurate, clear and conversational. Use headings and numbered steps when they improve learning. Do not claim to have searched if you did not.
+- Be encouraging, accurate, clear and conversational. Use headings and numbered steps when they improve learning.
 - Continue the conversation using the supplied chat history.`;
 
-      const upstream = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: env.OPENAI_MODEL || "gpt-6.2-astra",
-          instructions,
-          tools: [{ type: "web_search", search_context_size: "medium" }],
-          input: conversation,
-          max_output_tokens: 1800
-        }),
-        signal: AbortSignal.timeout(85000)
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 85000);
+      let upstream;
+      try {
+        upstream = await fetch("https://api.groq.com/openai/v1/responses", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.GROQ_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: env.GROQ_MODEL || "openai/gpt-oss-120b",
+            instructions,
+            tools: [{ type: "browser_search" }],
+            input: conversation,
+            max_output_tokens: 1800
+          }),
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       const result = await upstream.json();
       if (!upstream.ok) {
-        console.error("BOJIIT provider error", upstream.status, result.error?.message || "Unknown provider error");
-        return json({ error: result.error?.message || "The AI provider could not complete this request. Check the OpenAI API model and billing settings." }, 502, origin);
+        console.error("BOJIIT Groq error", upstream.status, result.error?.message || "Unknown provider error");
+        return json({ error: result.error?.message || "The AI provider could not complete this request. Please try again later." }, 502, origin);
       }
 
       const answer = extractAnswer(result);
       if (!answer) {
-        console.error("BOJIIT empty response", JSON.stringify({ status: result.status, output: result.output?.map(x => x.type) }));
+        console.error("BOJIIT empty Groq response", JSON.stringify({ status: result.status, output: result.output?.map(x => x.type) }));
         return json({ error: "BOJIIT received an empty answer. Please try again." }, 502, origin);
       }
       return json({ answer, citations: extractCitations(result) }, 200, origin);
     } catch (error) {
       console.error("BOJIIT request failed", String(error));
-      return json({ error: error.name === "TimeoutError" ? "BOJIIT took too long to respond. Please try again." : "BOJIIT could not process this request. " + String(error.message || error) }, 500, origin);
+      return json({ error: error.name === "AbortError" ? "BOJIIT took too long to respond. Please try again." : "BOJIIT could not process this request. " + String(error.message || error) }, 500, origin);
     }
   }
 };
