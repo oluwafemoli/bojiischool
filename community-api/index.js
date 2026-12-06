@@ -61,7 +61,7 @@ export default {
    }
    const user=await auth(req,env);
    if(!user)return json({error:"Please sign in to use the Bojii School community."},401,origin);
-   if(path==="/api/auth/me"&&req.method==="GET")return json({user},200,origin);
+   if(path==="/api/auth/me"&&req.method==="GET"){const row=await env.DB.prepare("SELECT profile_json FROM users WHERE id=?").bind(user.id).first();let profile={};try{profile=JSON.parse(row?.profile_json||"{}")}catch{}return json({user,profile},200,origin);}
    if(path==="/api/auth/logout"&&req.method==="POST"){
     const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();return json({ok:true},200,origin);
@@ -75,8 +75,69 @@ export default {
    if(path==="/api/students/search"&&req.method==="GET"){
     const q=clean(url.searchParams.get("q"),40);
     if(q.length<2)return json({students:[]},200,origin);
-    const rows=await env.DB.prepare("SELECT id,name,username,role,created_at FROM users WHERE id<>? AND (username LIKE ? OR name LIKE ?) ORDER BY name LIMIT 30").bind(user.id,"%"+q+"%","%"+q+"%").all();
-    return json({students:rows.results},200,origin);
+    const rows=await env.DB.prepare("SELECT id,name,username,role,profile_json,created_at FROM users WHERE id<>? AND role='student' AND (username LIKE ? OR name LIKE ?) ORDER BY name LIMIT 30").bind(user.id,"%"+q+"%","%"+q+"%").all();
+    const students=[];
+    for(const row of rows.results){
+      const pair=await env.DB.prepare("SELECT 1 FROM friendships WHERE (user_a_id=? AND user_b_id=?) OR (user_a_id=? AND user_b_id=?)").bind(user.id,row.id,row.id,user.id).first();
+      const sent=await env.DB.prepare("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'").bind(user.id,row.id).first();
+      const received=await env.DB.prepare("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'").bind(row.id,user.id).first();
+      let profile={};try{profile=JSON.parse(row.profile_json||"{}")}catch{}
+      students.push({id:row.id,name:row.name,username:row.username,role:row.role,school:clean(profile.school,120),state:clean(profile.state,60),examGoal:clean(profile.examGoal,100),subjects:clean(profile.subjects,180),friendStatus:pair?"friends":sent?"request_sent":received?"request_received":"none",requestId:received?.id||sent?.id||null});
+    }
+    return json({students},200,origin);
+   }
+   if(path==="/api/friends"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT u.id,u.name,u.username,u.role,f.created_at FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_a_id=? THEN f.user_b_id ELSE f.user_a_id END WHERE f.user_a_id=? OR f.user_b_id=? ORDER BY f.created_at DESC LIMIT 200").bind(user.id,user.id,user.id).all();
+    return json({friends:rows.results},200,origin);
+   }
+   if(path==="/api/friend-requests"&&req.method==="GET"){
+    const incoming=await env.DB.prepare("SELECT r.id,r.created_at,u.name,u.username,u.role FROM friend_requests r JOIN users u ON u.id=r.sender_id WHERE r.receiver_id=? AND r.status='pending' ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
+    const outgoing=await env.DB.prepare("SELECT r.id,r.created_at,u.name,u.username,u.role FROM friend_requests r JOIN users u ON u.id=r.receiver_id WHERE r.sender_id=? AND r.status='pending' ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
+    return json({incoming:incoming.results,outgoing:outgoing.results},200,origin);
+   }
+   m=path.match(/^\\/api\\/friend-requests\\/([a-z0-9_]{3,24})$/i);
+   if(m&&req.method==="POST"){
+    const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE AND role='student'").bind(m[1]).first();
+    if(!target)return json({error:"Student account not found."},404,origin);
+    if(target.id===user.id)return json({error:"You cannot add yourself as a friend."},400,origin);
+    const pair=await env.DB.prepare("SELECT 1 FROM friendships WHERE (user_a_id=? AND user_b_id=?) OR (user_a_id=? AND user_b_id=?)").bind(user.id,target.id,target.id,user.id).first();
+    if(pair)return json({error:"You are already friends."},409,origin);
+    const reverse=await env.DB.prepare("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'").bind(target.id,user.id).first();
+    if(reverse)return json({error:"This student has already sent you a request. Open Friend Requests to accept it.",requestId:reverse.id},409,origin);
+    const pending=await env.DB.prepare("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'").bind(user.id,target.id).first();
+    if(pending)return json({error:"Your friend request is already pending."},409,origin);
+    const requestId=id();await env.DB.prepare("INSERT INTO friend_requests(id,sender_id,receiver_id,status,created_at) VALUES(?,?,?,'pending',?)").bind(requestId,user.id,target.id,now()).run();
+    return json({ok:true,id:requestId,status:"pending"},201,origin);
+   }
+   m=path.match(/^\\/api\\/friend-requests\\/([\\w-]+)$/);
+   if(m&&req.method==="PATCH"){
+    const b=await body(req),action=b.action;
+    if(!["accept","decline"].includes(action))return json({error:"Choose accept or decline."},400,origin);
+    const request=await env.DB.prepare("SELECT id,sender_id,receiver_id FROM friend_requests WHERE id=? AND receiver_id=? AND status='pending'").bind(m[1],user.id).first();
+    if(!request)return json({error:"Friend request not found or already handled."},404,origin);
+    if(action==="accept"){
+      const a=request.sender_id<request.receiver_id?request.sender_id:request.receiver_id,z=request.sender_id<request.receiver_id?request.receiver_id:request.sender_id,stamp=now();
+      await env.DB.batch([
+       env.DB.prepare("INSERT OR IGNORE INTO friendships(user_a_id,user_b_id,created_at) VALUES(?,?,?)").bind(a,z,stamp),
+       env.DB.prepare("UPDATE friend_requests SET status='accepted',responded_at=? WHERE id=? AND receiver_id=?").bind(stamp,request.id,user.id)
+      ]);
+    }else await env.DB.prepare("UPDATE friend_requests SET status='declined',responded_at=? WHERE id=? AND receiver_id=?").bind(now(),request.id,user.id).run();
+    return json({ok:true,status:action==="accept"?"accepted":"declined"},200,origin);
+   }
+   m=path.match(/^\\/api\\/friends\\/([a-z0-9_]{3,24})$/i);
+   if(m&&req.method==="DELETE"){
+    const target=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(m[1]).first();
+    if(!target)return json({error:"Student account not found."},404,origin);
+    const a=user.id<target.id?user.id:target.id,z=user.id<target.id?target.id:user.id;
+    await env.DB.prepare("DELETE FROM friendships WHERE user_a_id=? AND user_b_id=?").bind(a,z).run();
+    return json({ok:true},200,origin);
+   }
+   if(path==="/api/profile/me"&&req.method==="PATCH"){
+    const b=await body(req),row=await env.DB.prepare("SELECT profile_json FROM users WHERE id=?").bind(user.id).first();
+    let profile={};try{profile=JSON.parse(row?.profile_json||"{}")}catch{}
+    for(const key of ["bio","school","state","examGoal","subjects"]){if(b[key]!==undefined)profile[key]=clean(b[key],key==="bio"?240:key==="subjects"?180:120)}
+    await env.DB.prepare("UPDATE users SET profile_json=? WHERE id=?").bind(JSON.stringify(profile),user.id).run();
+    return json({ok:true,profile},200,origin);
    }
    if(path==="/api/follows"&&req.method==="GET"){
     const rows=await env.DB.prepare("SELECT u.name,u.username,u.role,u.created_at FROM user_follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100").bind(user.id).all();
@@ -106,8 +167,12 @@ export default {
    }
    m=path.match(/^\/api\/students\/([a-z0-9_]{3,24})$/i);
    if(m&&req.method==="GET"){
-    const target=await env.DB.prepare("SELECT id,name,username,role,created_at FROM users WHERE username=? COLLATE NOCASE").bind(m[1]).first();if(!target)return json({error:"Student profile not found."},404,origin);
-    const rows=await env.DB.prepare("SELECT id,exam_type,subject,score,total,created_at FROM exam_results WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(target.id).all();return json({user:target,results:rows.results},200,origin);
+    const target=await env.DB.prepare("SELECT id,name,username,role,created_at,profile_json FROM users WHERE username=? COLLATE NOCASE AND role='student'").bind(m[1]).first();if(!target)return json({error:"Student profile not found."},404,origin);
+    const rows=await env.DB.prepare("SELECT id,exam_type,subject,score,total,created_at FROM exam_results WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(target.id).all();let profile={};try{profile=JSON.parse(target.profile_json||"{}")}catch{}delete target.profile_json;
+    const pair=await env.DB.prepare("SELECT 1 FROM friendships WHERE (user_a_id=? AND user_b_id=?) OR (user_a_id=? AND user_b_id=?)").bind(user.id,target.id,target.id,user.id).first();
+    const sent=await env.DB.prepare("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'").bind(user.id,target.id).first();
+    const received=await env.DB.prepare("SELECT id FROM friend_requests WHERE sender_id=? AND receiver_id=? AND status='pending'").bind(target.id,user.id).first();
+    return json({user:{...target,school:clean(profile.school,120),state:clean(profile.state,60),bio:clean(profile.bio,240),examGoal:clean(profile.examGoal,100),subjects:clean(profile.subjects,180)},friendStatus:pair?"friends":sent?"request_sent":received?"request_received":"none",requestId:received?.id||sent?.id||null,results:rows.results},200,origin);
    }
    if(path==="/api/results"&&req.method==="POST"){
     const b=await body(req),examType=clean(b.examType,20).toUpperCase()||"CBT",subject=clean(b.subject,100),score=Number(b.score),total=Number(b.total),clientRef=clean(b.clientRef,300)||id();
