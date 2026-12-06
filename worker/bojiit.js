@@ -2,7 +2,7 @@ const ALLOWED_ORIGINS = new Set(["https://oluwafemoli.github.io"]);
 const cors = origin => ({
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://oluwafemoli.github.io",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin"
 });
@@ -48,6 +48,24 @@ export default {
     }
     if (request.method !== "POST") return json({ error: "Use POST to send a question." }, 405, origin);
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "This website is not allowed to use BOJIIT." }, 403, origin);
+    const authorization = request.headers.get("Authorization") || "";
+    if (!/^Bearer\\s+\\S+$/i.test(authorization)) {
+      return json({ error: "Please sign in to your Bojii School account before using BOJIIT." }, 401, origin);
+    }
+    let accountResponse;
+    try {
+      accountResponse = await fetch("https://bojiischool-community-api.kickgospel.workers.dev/api/auth/me", {
+        method: "GET",
+        headers: { "Authorization": authorization, "Origin": "https://oluwafemoli.github.io" },
+        cache: "no-store"
+      });
+    } catch (error) {
+      console.error("BOJIIT account verification failed", String(error));
+      return json({ error: "Bojii School could not verify your account. Please try again." }, 503, origin);
+    }
+    if (!accountResponse.ok) {
+      return json({ error: "Your Bojii School session has expired. Please sign in again." }, 401, origin);
+    }
     if (!env.GROQ_API_KEY) return json({ error: "BOJIIT is not configured. Add the GROQ_API_KEY secret in Cloudflare Worker settings." }, 503, origin);
 
     try {
