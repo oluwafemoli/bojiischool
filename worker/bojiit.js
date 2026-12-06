@@ -23,6 +23,23 @@ function extractAnswer(result) {
   return chunks.join("\n\n").trim();
 }
 
+
+async function findCommonsImages(query){
+  const clean=String(query||'').replace(/https?:\\/\\/\\S+/g,' ').replace(/[^\\p{L}\\p{N}\\s-]/gu,' ').replace(/\\s+/g,' ').trim().slice(0,110);
+  if(!clean)return [];
+  try{
+    const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(clean)+'&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=720&format=json&origin=*';
+    const res=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!res.ok)return [];
+    const data=await res.json();
+    return Object.values(data.query?.pages||{}).map(page=>{
+      const info=page.imageinfo?.[0]||{},meta=info.extmetadata||{};
+      const plain=x=>String(x?.value||'').replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();
+      return {title:String(page.title||'').replace(/^File:/,''),thumburl:info.thumburl||info.url||'',pageurl:info.descriptionurl||'',license:plain(meta.LicenseShortName)||'License details',artist:plain(meta.Artist).slice(0,120)};
+    }).filter(x=>x.thumburl&&x.pageurl);
+  }catch(e){return []}
+}
+
 function extractCitations(result) {
   const citations = [];
   for (const item of result.output || []) {
@@ -74,6 +91,7 @@ export default {
       const body = await request.json();
       const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
       const savedMemory = typeof body.memory === 'string' ? body.memory.slice(0, 3000).trim() : '';
+      const includeImages = body.includeImages !== false;
       if (!messages.length) return json({ error: "Please enter a question." }, 400, origin);
 
       const conversation = messages.map(m => {
@@ -137,7 +155,7 @@ STYLE:
         }
         const visionAnswer = visionResult.choices?.[0]?.message?.content;
         if (!visionAnswer) return json({ error: "BOJIIT could not read the image. Please try again with a clearer photo." }, 502, origin);
-        return json({ answer: visionAnswer, citations: [] }, 200, origin);
+        return json({ answer: visionAnswer, citations: [], images: [] }, 200, origin);
       }
 
       const controller = new AbortController();
@@ -171,7 +189,9 @@ STYLE:
         console.error("BOJIIT empty Groq response", JSON.stringify({ status: result.status, output: result.output?.map(x => x.type) }));
         return json({ error: "BOJIIT received an empty answer. Please try again." }, 502, origin);
       }
-      return json({ answer, citations: extractCitations(result) }, 200, origin);
+      const latestQuestion = [...messages].reverse().find(m => m && m.role === "user")?.content || "";
+      const relatedImages = includeImages ? await findCommonsImages(latestQuestion) : [];
+      return json({ answer, citations: extractCitations(result), images: relatedImages }, 200, origin);
     } catch (error) {
       console.error("BOJIIT request failed", String(error));
       return json({ error: error.name === "AbortError" ? "BOJIIT took too long to respond. Please try again." : "BOJIIT could not process this request. " + String(error.message || error) }, 500, origin);
