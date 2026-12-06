@@ -58,6 +58,20 @@ Moderators review applications through:
 Apply migration 0004 before using Find Friends or submitting a CBT Centre/Agent application. The Worker code must also be redeployed after updating `index.js`.
 
 
+6. Run `migrations/0006-friends.sql` after migrations 0001–0005 to enable incoming/outgoing friend requests and accepted friendships.
+
+The Friends page (`/connect.html`) uses:
+- `GET /api/students/search?q=...` (student search and relationship status)
+- `GET /api/friends`
+- `GET /api/friend-requests`
+- `POST /api/friend-requests/:username`
+- `PATCH /api/friend-requests/:id` with `{"action":"accept"}` or `{"action":"decline"}`
+- `DELETE /api/friends/:username`
+- `GET /api/students/:username` (profile details and exam history)
+- `GET /api/auth/me` and `PATCH /api/profile/me` (own profile details)
+
+Friend requests and accepted friendships are stored in D1. The existing one-way follow feature remains available separately. All community routes require a valid signed-in session.
+
 ## Question bank management
 
 5. Run `migrations/0005-exam-question-bank.sql` after migrations 0001–0004.
