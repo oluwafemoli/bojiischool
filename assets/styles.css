@@ -310,3 +310,38 @@ body.boji-nav-collapsed .boji-rail-toggle-floating{left:14px;top:14px}
 .portal-material-card small{font-size:11px;color:var(--muted)}
 .portal-material-card:hover{border-color:#a9c1f5;transform:translateY(-2px)}
 @media(max-width:650px){.portal-scholar-promo,.portal-agent-promo{grid-template-columns:1fr}.portal-scholar-promo>a img,.portal-agent-art{max-height:180px}}
+
+/* Consistent responsive layout across Bojii School pages */
+html{width:100%;max-width:100%;overflow-x:hidden;scroll-behavior:smooth}
+body{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,video,iframe,svg,canvas{max-width:100%}input,select,textarea,button{max-width:100%}table{max-width:100%}
+@media(min-width:901px){.shell{width:min(100%,1244px)}}
+@media(max-width:900px){
+.shell{width:100%;max-width:100%;padding-left:20px;padding-right:20px}
+.layout{grid-template-columns:minmax(0,1fr);gap:16px}
+.side{position:static;top:auto;max-width:100%;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin}
+.side a{flex:0 0 auto}.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.split{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
+.examgrid{grid-template-columns:minmax(0,1fr) 220px}.top{gap:10px}
+.nav{max-width:100%;overflow-x:auto;white-space:nowrap}
+}
+@media(max-width:640px){
+.shell{padding:16px 13px 38px}.top{min-height:64px;padding:9px 13px;gap:8px}
+.brand{font-size:16px;min-width:0}.brand small{font-size:8px;letter-spacing:1px}
+.top-actions{width:100%;justify-content:flex-start}.nav{width:100%;gap:8px}.nav a{flex:0 0 auto}
+.hero,.hero-modern{padding:22px 18px;border-radius:16px;min-height:0;display:block}
+.hero h1,.hero-modern h1{font-size:clamp(27px,8vw,38px);letter-spacing:-.8px}
+.hero p,.hero-modern p{font-size:14px}.hero-art,.hero-badge{display:none}
+.grid,.grid.four,.quick-grid,.split,.examgrid{grid-template-columns:minmax(0,1fr)}
+.section-head{align-items:flex-start;flex-direction:column;gap:8px}
+.side{padding:7px;gap:2px}.side a{font-size:12px;padding:9px}
+.card,.post{padding:14px}.feature-band{padding:18px;align-items:flex-start;flex-direction:column}
+.team-card{grid-template-columns:minmax(0,1fr);gap:14px}.team-photo-fallback{height:180px}
+.ai-compose{flex-wrap:wrap}.ai-compose textarea{min-width:0;width:100%;flex-basis:100%}
+.chat-messages{height:min(48vh,360px)}.question{font-size:17px}
+.nums{grid-template-columns:repeat(5,minmax(0,1fr))}.calc-keys{grid-template-columns:repeat(5,minmax(0,1fr))}
+.setting-row{align-items:flex-start;gap:10px;flex-wrap:wrap}
+.post,.card,.subject,.workspace-card{min-width:0}.footer{padding:20px 12px}
+}
+@media(max-width:380px){.shell{padding-left:10px;padding-right:10px}.top{padding-left:10px;padding-right:10px}.brand{font-size:14px}.grid.four,.quick-grid{grid-template-columns:minmax(0,1fr)}.btn{padding:10px 12px}}
