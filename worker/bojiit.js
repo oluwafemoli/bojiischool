@@ -34,7 +34,7 @@ async function findCommonsImages(query){
     const data=await res.json();
     return Object.values(data.query?.pages||{}).map(page=>{
       const info=page.imageinfo?.[0]||{},meta=info.extmetadata||{};
-      const plain=x=>String(x?.value||'').replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();
+      const plain=x=>String(x?.value||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
       return {title:String(page.title||'').replace(/^File:/,''),thumburl:info.thumburl||info.url||'',pageurl:info.descriptionurl||'',license:plain(meta.LicenseShortName)||'License details',artist:plain(meta.Artist).slice(0,120)};
     }).filter(x=>x.thumburl&&x.pageurl);
   }catch(e){return []}
