@@ -89,15 +89,15 @@ export default {
 
     try {
       const body = await request.json();
-      const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+      const messages = Array.isArray(body.messages) ? body.messages.slice(-8) : [];
       const savedMemory = typeof body.memory === 'string' ? body.memory.slice(0, 3000).trim() : '';
       const includeImages = body.includeImages !== false;
       if (!messages.length) return json({ error: "Please enter a question." }, 400, origin);
 
       const conversation = messages.map(m => {
         const role = m.role === "assistant" ? "BOJIIT" : "STUDENT";
-        return role + ": " + String(m.content || "").slice(0, 6000);
-      }).join("\n\n").slice(-30000);
+        return role + ": " + String(m.content || "").slice(0, 2200);
+      }).join("\n\n").slice(-11000);
 
       const instructions = `You are BOJIIT, the friendly, highly capable AI study tutor for Bojii School, designed especially for learners preparing for JAMB, WAEC, NECO, GCE, IELTS, Post-UTME and school subjects.
 
@@ -168,9 +168,9 @@ STYLE:
           body: JSON.stringify({
             model: env.GROQ_MODEL || "openai/gpt-oss-120b",
             instructions: personalisedInstructions,
-            tools: [{ type: "browser_search" }],
+            tools: (/\b(search|research|latest|current|today|this year|deadline|news|recent|official website|look up)\b/i.test(String([...messages].reverse().find(m => m && m.role === "user")?.content || ""))) ? [{ type: "browser_search" }] : [],
             input: conversation,
-            max_output_tokens: 1800
+            max_output_tokens: 1000
           }),
           signal: controller.signal
         });
@@ -181,7 +181,7 @@ STYLE:
       const result = await upstream.json();
       if (!upstream.ok) {
         console.error("BOJIIT Groq error", upstream.status, result.error?.message || "Unknown provider error");
-        return json({ error: result.error?.message || "The AI provider could not complete this request. Please try again later." }, 502, origin);
+        if (upstream.status === 429 || /rate.?limit|tokens per minute|too many requests/i.test(result.error?.message || "")) {\n          return json({ error: "BOJIIT is temporarily busy because the free AI service has reached its short-term usage limit. Please wait about 30 seconds, then send your message again. Your account and chat are okay." , code: "AI_RATE_LIMIT" }, 429, origin);\n        }\n        return json({ error: result.error?.message || "The AI provider could not complete this request. Please try again later." }, 502, origin);
       }
 
       const answer = extractAnswer(result);
