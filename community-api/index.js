@@ -47,7 +47,7 @@ export default {
    }
    if(path==="/api/auth/login"&&req.method==="POST"){
     const b=await body(req),email=clean(b.email,180).toLowerCase(),password=String(b.password||"");
-    const row=await env.DB.prepare("SELECT id,name,email,username,role,password_salt,password_hash FROM users WHERE email=?").bind(email).first();
+    const row=await env.DB.prepare("SELECT id,name,email,username,role,password_salt,password_hash FROM users WHERE email=? COLLATE NOCASE OR username=? COLLATE NOCASE").bind(email,email).first();
     if(!row||await passwordHash(password,row.password_salt)!==row.password_hash)return json({error:"Email or password is incorrect."},401,origin);
     const user={id:row.id,name:row.name,email:row.email,username:row.username,role:row.role};
     return json(await issueSession(user,env),200,origin);
@@ -244,12 +244,12 @@ export default {
     if(action==="report"&&req.method==="POST"){const b=await body(req),reason=clean(b.reason,60)||"Other",details=clean(b.details,400);await env.DB.prepare("INSERT INTO content_reports(id,reporter_id,content_type,content_id,reason,details,created_at) VALUES(?,?,'post',?,?,?,?)").bind(id(),user.id,pid,reason,details,now()).run();return json({ok:true},201,origin)}
    }
    if(path==="/api/admin/questions"&&req.method==="GET"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const rows=await env.DB.prepare("SELECT q.*,u.name AS author FROM exam_questions q JOIN users u ON u.id=q.created_by ORDER BY q.created_at DESC LIMIT 300").all();
     return json({questions:rows.results},200,origin);
    }
    if(path==="/api/admin/questions"&&req.method==="POST"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const b=await body(req),exam=clean(b.examType,20).toUpperCase(),subject=clean(b.subject,100),question=clean(b.question,2500),options=[clean(b.optionA,500),clean(b.optionB,500),clean(b.optionC,500),clean(b.optionD,500)],correct=Number(b.correctOption),explanation=clean(b.explanation,2500),year=clean(b.sourceYear,10),published=b.published===true;
     if(!["JAMB","WAEC","NECO","GCE","IELTS","POST-UTME","CBT"].includes(exam)||subject.length<2||question.length<8||options.some(x=>x.length<1)||![0,1,2,3].includes(correct))return json({error:"Enter the exam, subject, question, all four options and correct answer."},400,origin);
     const qid=id();await env.DB.prepare("INSERT INTO exam_questions(id,exam_type,subject,question_text,option_a,option_b,option_c,option_d,correct_option,explanation,source_year,is_published,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(qid,exam,subject,question,...options,correct,explanation,year,published?1:0,user.id,now()).run();
@@ -257,32 +257,32 @@ export default {
    }
    m=path.match(/^\/api\/admin\/questions\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const b=await body(req);if(typeof b.published!=="boolean")return json({error:"Choose whether the question should be published."},400,origin);
     await env.DB.prepare("UPDATE exam_questions SET is_published=?,updated_at=? WHERE id=?").bind(b.published?1:0,now(),m[1]).run();return json({ok:true},200,origin);
    }
    if(m&&req.method==="DELETE"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     await env.DB.prepare("DELETE FROM exam_questions WHERE id=?").bind(m[1]).run();return json({ok:true},200,origin);
    }
    if(path==="/api/admin/partner-applications"&&req.method==="GET"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const rows=await env.DB.prepare("SELECT p.*,u.name AS applicant,u.email AS applicant_email,u.username FROM partner_applications p JOIN users u ON u.id=p.user_id WHERE p.status='pending' ORDER BY p.created_at ASC LIMIT 100").all();
     return json({applications:rows.results},200,origin);
    }
    m=path.match(/^\/api\/admin\/partner-applications\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const b=await body(req),status=["approved","rejected"].includes(b.status)?b.status:null;if(!status)return json({error:"Choose approved or rejected."},400,origin);
     await env.DB.prepare("UPDATE partner_applications SET status=?,reviewed_at=? WHERE id=? AND status='pending'").bind(status,now(),m[1]).run();
     return json({ok:true},200,origin);
    }
    if(path==="/api/admin/reports"&&req.method==="GET"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const rows=await env.DB.prepare("SELECT r.*,u.name AS reporter FROM content_reports r JOIN users u ON u.id=r.reporter_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").all();return json({reports:rows.results},200,origin);
    }
    if(path.startsWith("/api/admin/gossip/")&&req.method==="DELETE"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const pid=path.split("/").pop();await env.DB.prepare("UPDATE gossip_posts SET status='removed' WHERE id=?").bind(pid).run();return json({ok:true},200,origin);
    }
    if(path==="/api/scholarship-submissions"&&req.method==="GET"){
@@ -296,12 +296,12 @@ export default {
     return json({ok:true,message:"Your suggestion has been sent to the review queue."},201,origin);
    }
    if(path==="/api/admin/scholarship-submissions"&&req.method==="GET"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const rows=await env.DB.prepare("SELECT s.*,u.name AS submitter,u.email AS submitter_email FROM scholarship_submissions s JOIN users u ON u.id=s.submitter_id WHERE s.status='pending' ORDER BY s.created_at ASC LIMIT 100").all();return json({submissions:rows.results},200,origin);
    }
    m=path.match(/^\/api\/admin\/reports\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const b=await body(req),status=["reviewing","resolved","dismissed"].includes(b.status)?b.status:null;if(!status)return json({error:"Choose a valid report status."},400,origin);
     await env.DB.prepare("UPDATE content_reports SET status=? WHERE id=?").bind(status,m[1]).run();
     await env.DB.prepare("INSERT INTO moderation_actions(id,admin_id,report_id,action,notes,created_at) VALUES(?,?,?,?,?,?)").bind(id(),user.id,m[1],status,clean(b.notes,300),now()).run();
@@ -309,9 +309,89 @@ export default {
    }
    m=path.match(/^\/api\/admin\/scholarship-submissions\/([\w-]+)$/);
    if(m&&req.method==="PATCH"){
-    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
+    const admins=(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim());if(user.role!=="admin"&&!admins.includes(user.email.toLowerCase()))return json({error:"Administrator access required."},403,origin);
     const b=await body(req),status=["approved","rejected"].includes(b.status)?b.status:null;if(!status)return json({error:"Choose approved or rejected."},400,origin);
     await env.DB.prepare("UPDATE scholarship_submissions SET status=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status='pending'").bind(status,now(),user.id,m[1]).run();return json({ok:true},200,origin);
+   }
+
+   // Separate tutor/admin community, moderation queue, site publishing and performance.
+   const adminAllowed=user.role==="admin"||(env.ADMIN_EMAILS||"").toLowerCase().split(",").map(x=>x.trim()).includes(user.email.toLowerCase());
+   if(path==="/api/content"&&req.method==="GET"){
+    const type=clean(url.searchParams.get("type")||"blog",40);
+    const rows=await env.DB.prepare("SELECT p.id,p.post_type,p.title,p.body,p.price,p.created_at,u.name AS author FROM content_posts p JOIN users u ON u.id=p.author_id WHERE p.post_type=? AND p.status='published' ORDER BY p.created_at DESC LIMIT 100").bind(type).all();
+    return json({posts:rows.results},200,origin);
+   }
+   if(path==="/api/admin/content"&&req.method==="GET"){
+    if(!adminAllowed)return json({error:"Administrator access required."},403,origin);
+    const status=clean(url.searchParams.get("status")||"pending",20);
+    const rows=await env.DB.prepare("SELECT p.*,u.name AS author,u.username FROM content_posts p JOIN users u ON u.id=p.author_id WHERE p.status=? ORDER BY p.created_at DESC LIMIT 200").bind(status).all();
+    return json({posts:rows.results},200,origin);
+   }
+   if(path==="/api/admin/content"&&req.method==="POST"){
+    if(!adminAllowed)return json({error:"Administrator access required."},403,origin);
+    const b=await body(req),type=clean(b.type,40),title=clean(b.title,180),content=clean(b.body,10000),price=Number(b.price)||0;
+    if(!["blog","education-news","store","announcement","tutor-community"].includes(type)||title.length<3||content.length<10)return json({error:"Choose a content type and enter a title and content."},400,origin);
+    const pid=id();await env.DB.prepare("INSERT INTO content_posts(id,post_type,title,body,price,status,author_id,reviewed_by,created_at,reviewed_at) VALUES(?,?,?,?,?,'published',?,?,?,?)").bind(pid,type,title,content,price,user.id,user.id,now(),now()).run();
+    return json({ok:true,id:pid},201,origin);
+   }
+   m=path.match(/^\/api\/admin\/content\/([\w-]+)$/);
+   if(m&&req.method==="PATCH"){
+    if(!adminAllowed)return json({error:"Administrator access required."},403,origin);
+    const b=await body(req),status=["published","rejected","removed"].includes(b.status)?b.status:null;
+    if(!status)return json({error:"Choose published, rejected or removed."},400,origin);
+    await env.DB.prepare("UPDATE content_posts SET status=?,reviewed_by=?,reviewed_at=? WHERE id=?").bind(status,user.id,now(),m[1]).run();
+    return json({ok:true},200,origin);
+   }
+   if(path==="/api/tutor-community/posts"&&req.method==="GET"){
+    if(!["tutor","admin"].includes(user.role))return json({error:"Tutor community access only."},403,origin);
+    const rows=await env.DB.prepare("SELECT p.id,p.title,p.body,p.status,p.created_at,u.name AS author FROM content_posts p JOIN users u ON u.id=p.author_id WHERE p.post_type='tutor-community' AND (p.status='published' OR p.author_id=?) ORDER BY p.created_at DESC LIMIT 100").bind(user.id).all();
+    return json({posts:rows.results},200,origin);
+   }
+   if(path==="/api/tutor-community/posts"&&req.method==="POST"){
+    if(!["tutor","admin"].includes(user.role))return json({error:"Tutor community access only."},403,origin);
+    const b=await body(req),title=clean(b.title,180),content=clean(b.body,5000);
+    if(title.length<3||content.length<10)return json({error:"Enter a title and a longer message."},400,origin);
+    const pid=id(),status=user.role==="admin"?"published":"pending";
+    await env.DB.prepare("INSERT INTO content_posts(id,post_type,title,body,price,status,author_id,created_at) VALUES(?,'tutor-community',?,?,0,?,?,?)").bind(pid,title,content,status,user.id,now()).run();
+    return json({ok:true,id:pid,status},201,origin);
+   }
+   if(path==="/api/tutor/students"&&req.method==="GET"){
+    if(!["tutor","admin"].includes(user.role))return json({error:"Tutor access required."},403,origin);
+    const rows=await env.DB.prepare("SELECT u.id,u.name,u.username,COUNT(r.id) AS exams,ROUND(AVG(CASE WHEN r.total>0 THEN 100.0*r.score/r.total END),1) AS average_score,MAX(r.created_at) AS last_activity FROM tutor_students ts JOIN users u ON u.id=ts.student_id LEFT JOIN exam_results r ON r.user_id=u.id WHERE ts.tutor_id=? GROUP BY u.id ORDER BY u.name").bind(user.id).all();
+    return json({students:rows.results},200,origin);
+   }
+   if(path==="/api/tutor/students"&&req.method==="POST"){
+    if(!["tutor","admin"].includes(user.role))return json({error:"Tutor access required."},403,origin);
+    const b=await body(req),username=clean(b.username,60);
+    const student=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE AND role='student'").bind(username).first();
+    if(!student)return json({error:"Student username not found."},404,origin);
+    await env.DB.prepare("INSERT OR IGNORE INTO tutor_students(tutor_id,student_id,created_at) VALUES(?,?,?)").bind(user.id,student.id,now()).run();
+    return json({ok:true},201,origin);
+   }
+   if(path==="/api/tutor/overview"&&req.method==="GET"){
+    if(!["tutor","admin"].includes(user.role))return json({error:"Tutor access required."},403,origin);
+    const students=await env.DB.prepare("SELECT COUNT(*) AS count FROM tutor_students WHERE tutor_id=?").bind(user.id).first();
+    const reviews=await env.DB.prepare("SELECT COUNT(*) AS count,ROUND(AVG(rating),1) AS average FROM tutor_reviews WHERE tutor_id=?").bind(user.id).first();
+    const results=await env.DB.prepare("SELECT u.name AS student,r.subject,r.score,r.total,r.created_at FROM tutor_students ts JOIN users u ON u.id=ts.student_id JOIN exam_results r ON r.user_id=u.id WHERE ts.tutor_id=? ORDER BY r.created_at DESC LIMIT 40").bind(user.id).all();
+    const feedback=await env.DB.prepare("SELECT r.rating,r.review,r.created_at,u.name AS student FROM tutor_reviews r JOIN users u ON u.id=r.student_id WHERE r.tutor_id=? ORDER BY r.created_at DESC LIMIT 30").bind(user.id).all();
+    return json({studentCount:students?.count||0,rating:reviews?.average||0,reviewCount:reviews?.count||0,results:results.results,reviews:feedback.results},200,origin);
+   }
+   if(path==="/api/tutors"&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT u.id,u.name,u.username,COUNT(r.id) AS review_count,ROUND(AVG(r.rating),1) AS rating FROM users u LEFT JOIN tutor_reviews r ON r.tutor_id=u.id WHERE u.role='tutor' GROUP BY u.id ORDER BY rating DESC,u.name LIMIT 100").all();
+    return json({tutors:rows.results},200,origin);
+   }
+   m=path.match(/^\/api\/tutors\/([\w-]+)\/reviews$/);
+   if(m&&req.method==="GET"){
+    const rows=await env.DB.prepare("SELECT r.rating,r.review,r.created_at,u.name AS student FROM tutor_reviews r JOIN users u ON u.id=r.student_id WHERE r.tutor_id=? ORDER BY r.created_at DESC LIMIT 100").bind(m[1]).all();
+    return json({reviews:rows.results},200,origin);
+   }
+   if(m&&req.method==="POST"){
+    if(user.role!=="student")return json({error:"Only students can rate tutors."},403,origin);
+    const b=await body(req),rating=Number(b.rating),review=clean(b.review,1000);
+    const tutor=await env.DB.prepare("SELECT id FROM users WHERE id=? AND role='tutor'").bind(m[1]).first();
+    if(!tutor||![1,2,3,4,5].includes(rating))return json({error:"Choose a valid tutor and a rating from 1 to 5."},400,origin);
+    await env.DB.prepare("INSERT INTO tutor_reviews(id,tutor_id,student_id,rating,review,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(tutor_id,student_id) DO UPDATE SET rating=excluded.rating,review=excluded.review,created_at=excluded.created_at").bind(id(),m[1],user.id,rating,review,now()).run();
+    return json({ok:true},201,origin);
    }
    return json({error:"Route not found."},404,origin);
   }catch(e){console.error("Bojii community API failure", {path:new URL(req.url).pathname, message:String(e)});return json({error:"Community service error.",detail:String(e)},500,origin)}
