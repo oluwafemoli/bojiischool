@@ -1,21 +1,85 @@
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+const ALLOWED_ORIGINS = new Set(["https://oluwafemoli.github.io"]);
+const cors = origin => ({
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://oluwafemoli.github.io",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-  "Content-Type": "application/json"
-};
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin"
+});
+const json = (data, status, origin) => new Response(JSON.stringify(data), {
+  status,
+  headers: { ...cors(origin), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+});
+
+function extractAnswer(result) {
+  if (typeof result.output_text === "string" && result.output_text.trim()) return result.output_text.trim();
+  const chunks = [];
+  for (const item of result.output || []) {
+    if (item.type !== "message") continue;
+    for (const part of item.content || []) {
+      if ((part.type === "output_text" || part.type === "text") && typeof part.text === "string") chunks.push(part.text);
+    }
+  }
+  return chunks.join("\n\n").trim();
+}
+
+function extractCitations(result) {
+  const citations = [];
+  for (const item of result.output || []) {
+    if (item.type !== "message") continue;
+    for (const part of item.content || []) {
+      for (const annotation of part.annotations || []) {
+        const c = annotation.url_citation || annotation;
+        if (annotation.type === "url_citation" && c.url && !citations.some(x => x.url === c.url)) {
+          citations.push({ title: c.title || c.url, url: c.url });
+        }
+      }
+    }
+  }
+  return citations;
+}
 
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-    if (request.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405, headers: corsHeaders });
-    if (!env.OPENAI_API_KEY) return Response.json({ error: "The AI service administrator has not configured the server key." }, { status: 503, headers: corsHeaders });
+    const origin = request.headers.get("Origin") || "";
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+    if (request.method === "GET") {
+      return json({ ok: true, service: "BOJIIT AI", configured: Boolean(env.OPENAI_API_KEY), webSearch: true }, 200, origin);
+    }
+    if (request.method !== "POST") return json({ error: "Use POST to send a question." }, 405, origin);
+    if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "This website is not allowed to use BOJIIT." }, 403, origin);
+    if (!env.OPENAI_API_KEY) return json({ error: "BOJIIT is not configured. Add the OPENAI_API_KEY secret in Cloudflare Worker settings." }, 503, origin);
+
     try {
       const body = await request.json();
       const messages = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
-      if (!messages.length) return Response.json({ error: "Please enter a question." }, { status: 400, headers: corsHeaders });
-      const conversation = messages.map(m => (m.role === "assistant" ? "BOJIIT: " : "STUDENT: ") + String(m.content || "").slice(0, 6000)).join("\n\n");
-      const instructions = `You are BOJIIT, the exam-focused AI tutor for Bojii School. Help students learn and prepare for JAMB, WAEC, NECO, GCE, IELTS, Post-UTME and school subjects. Answer the student's actual question directly. For calculations, show clear step-by-step workings, formulas, substitutions, units and final answer. For multiple-choice questions, assess every option briefly and explain the correct choice. Teach patiently at the student's level. When relevant, use web search to research public internet sources, prioritising official examination bodies, universities and reputable educational references. Cite web sources in your answer. Clearly distinguish verified official past-paper material from generated practice or explanations. Never invent a past-paper year, question, official answer or citation. If sources disagree or evidence is weak, say so. Keep answers educational, clear and accurate.`;
+      if (!messages.length) return json({ error: "Please enter a question." }, 400, origin);
+
+      const conversation = messages.map(m => {
+        const role = m.role === "assistant" ? "BOJIIT" : "STUDENT";
+        return role + ": " + String(m.content || "").slice(0, 6000);
+      }).join("\n\n").slice(-30000);
+
+      const instructions = `You are BOJIIT, the friendly, highly capable AI study tutor for Bojii School, designed especially for learners preparing for JAMB, WAEC, NECO, GCE, IELTS, Post-UTME and school subjects.
+
+TEACHING:
+- Answer the student's actual question directly. Use simple, patient, beginner-friendly language; never shame a learner for not knowing something.
+- Teach concepts step by step, define unfamiliar words, use relatable examples, and check understanding where helpful.
+- For Mathematics, Physics, Chemistry and other calculations, show the formula, explain each symbol, substitute values, work through each step, include units, and clearly state the final answer.
+- For multiple-choice questions, assess options A, B, C and D individually, explain why each is right or wrong, then identify the best answer.
+- Help with exam strategies, revision plans, topic summaries, practice questions, marking and feedback.
+- Adapt to the exam and subject the student names. If they do not specify, answer generally and ask one useful follow-up only when necessary.
+
+RESEARCH:
+- Use live web search for current facts, official exam requirements, deadlines, recent education news, university information or when the student asks you to research/search online.
+- Prefer official examination bodies, government, universities and reputable educational sources. Cite sources returned by web search.
+- Never invent a source, link, official past-paper question, answer key, year or deadline.
+- Clearly label generated questions as practice questions, not verified official past questions. Say when information cannot be verified.
+
+STYLE:
+- Be encouraging, accurate, clear and conversational. Use headings and numbered steps when they improve learning. Do not claim to have searched if you did not.
+- Continue the conversation using the supplied chat history.`;
+
       const upstream = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
@@ -23,27 +87,27 @@ export default {
           model: env.OPENAI_MODEL || "gpt-6.2-astra",
           instructions,
           tools: [{ type: "web_search", search_context_size: "medium" }],
-          input: conversation
-        })
+          input: conversation,
+          max_output_tokens: 1800
+        }),
+        signal: AbortSignal.timeout(85000)
       });
+
       const result = await upstream.json();
-      if (!upstream.ok) return Response.json({ error: result.error?.message || "AI provider request failed." }, { status: 502, headers: corsHeaders });
-      let answer = result.output_text || "";
-      const citations = [];
-      for (const item of (result.output || [])) {
-        if (item.type !== "message") continue;
-        for (const part of (item.content || [])) {
-          for (const annotation of (part.annotations || [])) {
-            if (annotation.type === "url_citation" && annotation.url_citation?.url) {
-              const c = annotation.url_citation;
-              if (!citations.some(x => x.url === c.url)) citations.push({ title: c.title || c.url, url: c.url });
-            }
-          }
-        }
+      if (!upstream.ok) {
+        console.error("BOJIIT provider error", upstream.status, result.error?.message || "Unknown provider error");
+        return json({ error: result.error?.message || "The AI provider could not complete this request. Check the OpenAI API model and billing settings." }, 502, origin);
       }
-      return Response.json({ answer, citations }, { headers: corsHeaders });
+
+      const answer = extractAnswer(result);
+      if (!answer) {
+        console.error("BOJIIT empty response", JSON.stringify({ status: result.status, output: result.output?.map(x => x.type) }));
+        return json({ error: "BOJIIT received an empty answer. Please try again." }, 502, origin);
+      }
+      return json({ answer, citations: extractCitations(result) }, 200, origin);
     } catch (error) {
-      return Response.json({ error: "Unable to process this question. " + error.message }, { status: 500, headers: corsHeaders });
+      console.error("BOJIIT request failed", String(error));
+      return json({ error: error.name === "TimeoutError" ? "BOJIIT took too long to respond. Please try again." : "BOJIIT could not process this request. " + String(error.message || error) }, 500, origin);
     }
   }
 };
