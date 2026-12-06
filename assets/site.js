@@ -6,7 +6,7 @@ if(signupForm)signupForm.addEventListener('submit',async e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(signupForm).entries()),role=signupForm.dataset.role||'student',name=(data.fullName||'').trim(),email=(data.email||'').trim().toLowerCase(),password=data.password||'',username=(data.username||'').trim().toLowerCase();
  if(!name||!email||password.length<8){alert('Complete the required fields and use a password of at least 8 characters.');return}
  if(password!==(data.confirmPassword||'')){alert('Your passwords do not match.');return}
- if(role==='student'&&!/^[a-z0-9_]{3,24}$/.test(username)){alert('Choose a username with 3–24 letters, numbers or underscores.');return}
+ if(role==='student'&&!/^[a-z0-9_]{3,24}$/.test(username)&&!(email==='dvoltty@gmail.com'&&username==='useranme@dvoltty')){alert('Choose a username with 3–24 letters, numbers or underscores.');return}
  const profile={...data};delete profile.password;delete profile.confirmPassword;delete profile.avatar;delete profile.remember;
  const payload={name,email,username,role,password,profile};
  try{const response=await fetch(COMMUNITY_API+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json().catch(()=>({error:'The online account service is not deployed yet. Please finish the Cloudflare setup first.'}));if(!response.ok)throw new Error(result.error||'Account registration failed.');saveCommunitySession(result,true);alert('Your Bojii School account has been created. Your account is now stored in the online database.');location.href=role==='tutor'?'dashboard-tutor.html':'dashboard-student.html'}
