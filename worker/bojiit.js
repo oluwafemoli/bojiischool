@@ -80,6 +80,42 @@ STYLE:
 - Be encouraging, accurate, clear and conversational. Use headings and numbered steps when they improve learning.
 - Continue the conversation using the supplied chat history.`;
 
+      const imageMessage = [...messages].reverse().find(m => m && typeof m.image === "string");
+      if (imageMessage) {
+        if (!/^data:image\/(jpeg|png|webp);base64,/i.test(imageMessage.image) || imageMessage.image.length > 12_000_000) {
+          return json({ error: "Please upload a JPG, PNG or WebP image smaller than 8 MB." }, 400, origin);
+        }
+        const visionMessages = [{ role: "system", content: instructions + "\\n\\nIMAGE SOLVING MODE: Carefully read the uploaded question or diagram. For Maths and science problems, transcribe what you can see, identify the topic, solve step by step, show formulas and substitutions, explain each step in beginner-friendly language, and clearly mark the final answer. If the image is unclear or incomplete, say exactly what cannot be read rather than guessing." }];
+        for (const m of messages) {
+          if (!m || !["user", "assistant"].includes(m.role)) continue;
+          const content = String(m.content || "").slice(0, 6000);
+          if (m === imageMessage) {
+            visionMessages.push({ role: "user", content: [{ type: "text", text: content || "Please read and solve this question step by step." }, { type: "image_url", image_url: { url: imageMessage.image } }] });
+          } else {
+            visionMessages.push({ role: m.role, content });
+          }
+        }
+        const visionController = new AbortController();
+        const visionTimeout = setTimeout(() => visionController.abort(), 85000);
+        let visionResponse;
+        try {
+          visionResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + env.GROQ_API_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "qwen/qwen3.8-27b", messages: visionMessages, max_completion_tokens: 1800, temperature: 0.2 }),
+            signal: visionController.signal
+          });
+        } finally { clearTimeout(visionTimeout); }
+        const visionResult = await visionResponse.json();
+        if (!visionResponse.ok) {
+          console.error("BOJIIT vision error", visionResponse.status, visionResult.error?.message || "Unknown provider error");
+          return json({ error: visionResult.error?.message || "BOJIIT could not read that image. Please try a clearer or smaller photo." }, 502, origin);
+        }
+        const visionAnswer = visionResult.choices?.[0]?.message?.content;
+        if (!visionAnswer) return json({ error: "BOJIIT could not read the image. Please try again with a clearer photo." }, 502, origin);
+        return json({ answer: visionAnswer, citations: [] }, 200, origin);
+      }
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 85000);
       let upstream;
