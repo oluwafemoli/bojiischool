@@ -25,7 +25,7 @@ function extractAnswer(result) {
 
 
 async function findCommonsImages(query){
-  const clean=String(query||'').replace(/https?:\\/\\/\\S+/g,' ').replace(/[^\\p{L}\\p{N}\\s-]/gu,' ').replace(/\\s+/g,' ').trim().slice(0,110);
+  const clean=String(query||'').replace(/https?:\/\/\S+/g,' ').replace(/[^\p{L}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim().slice(0,110);
   if(!clean)return [];
   try{
     const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(clean)+'&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=720&format=json&origin=*';
